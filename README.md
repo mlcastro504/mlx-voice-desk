@@ -9,6 +9,8 @@ A self-hosted, real-time omnichannel AI voice, web chat, and WhatsApp operations
 
 Rebrand everything (`COMPANY_NAME`, agents, phone numbers, app links, allowed domains) in `.env` without editing a line of Python.
 
+![mlx-voice-desk Architecture](docs/architecture.png)
+
 ---
 
 ## Key Features
