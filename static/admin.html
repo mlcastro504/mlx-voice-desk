@@ -107,6 +107,16 @@ textarea{resize:vertical}
 .slider:before{content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
 .switch input:checked + .slider{background:var(--accent)}
 .switch input:checked + .slider:before{transform:translateX(20px)}
+.voice-banner{background:linear-gradient(135deg,rgba(16,185,129,.12),rgba(59,130,246,.08));border:1px solid rgba(16,185,129,.30);border-radius:10px;padding:11px 14px;font-size:13px;margin-bottom:14px}
+.range-row{display:flex;align-items:center;gap:10px}
+.range-row input[type=range]{padding:0;background:transparent;border:none;accent-color:var(--accent);flex:1}
+.range-val{font-variant-numeric:tabular-nums;min-width:44px;text-align:right;font-size:12px;color:#6ee7b7;font-weight:700}
+.voice-details{margin-top:8px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:#0c1528}
+.voice-details summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--muted)}
+.voice-preview{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.voice-audio{width:100%;height:34px;margin-top:4px}
+.voice-agent-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.voice-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
 
 /* Login overlay */
 .overlay{position:fixed;inset:0;background:rgba(7,11,20,.94);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
@@ -153,6 +163,7 @@ h3{margin:0;font-size:15px}
     </div>
     <div class="nav-tabs">
       <button class="nav-tab active" data-view="calls">Conversaciones y Leads</button>
+      <button class="nav-tab" data-view="voice">🎙️ Voz y Audio</button>
       <button class="nav-tab" data-view="settings">Conocimiento y Ajustes</button>
     </div>
     <div class="top-meta">
@@ -198,13 +209,165 @@ h3{margin:0;font-size:15px}
       </div>
     </section>
 
+    <section id="viewVoice" class="hidden">
+      <div class="voice-banner">
+        <b>Estudio de Voz y Audio (en vivo):</b> elige el motor, la voz, la velocidad y la prosodia de cada agente.
+        Al pulsar <b>Guardar configuración</b>, los cambios se aplican automáticamente en la <b>siguiente llamada</b> sin reiniciar el servidor.
+      </div>
+
+      <div class="settings-grid">
+        <div class="card">
+          <div class="voice-agent-head">
+            <img class="avatar avatar-lg" src="/avatars/alex.svg" alt="Alex">
+            <div>
+              <h3 id="vAlexTitle">Alex (Ventas / Clientes)</h3>
+              <div class="muted" style="font-size:12px">Atiende consultas comerciales, precios y soporte al cliente.</div>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label>Motor TTS</label><select id="vAlexEngine"></select></div>
+            <div class="field"><label>Voz</label><select id="vAlexVoice"></select></div>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Velocidad (speed)</label>
+            <div class="range-row"><input type="range" id="vAlexSpeed" min="0.80" max="1.20" step="0.01" value="1.00"><span class="range-val" id="vAlexSpeedVal">1.00</span></div>
+          </div>
+          <details class="voice-details">
+            <summary>Prosodia avanzada (solo ZONOS3-Mini)</summary>
+            <div class="field" style="margin-top:8px">
+              <label>Expresividad (temperature)</label>
+              <div class="range-row"><input type="range" id="vAlexTemp" min="0.50" max="1.05" step="0.01" value="0.78"><span class="range-val" id="vAlexTempVal">0.78</span></div>
+            </div>
+            <div class="field" style="margin-top:8px">
+              <label>Variación (top_p)</label>
+              <div class="range-row"><input type="range" id="vAlexTopP" min="0.50" max="0.95" step="0.01" value="0.72"><span class="range-val" id="vAlexTopPVal">0.72</span></div>
+            </div>
+          </details>
+          <div class="voice-preview">
+            <div class="field"><label>Texto de prueba (inglés)</label><input type="text" id="vAlexPreviewText" placeholder="Good afternoon, Alex here from NorthStar. How can I help you today?"></div>
+            <div class="row-actions">
+              <button type="button" class="btn-blue" id="btnPreviewAlex">▶ Escuchar prueba</button>
+              <span class="muted" style="font-size:12px" id="vAlexPreviewStatus"></span>
+            </div>
+            <audio id="audioPreviewAlex" class="voice-audio hidden" controls></audio>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="voice-agent-head">
+            <img class="avatar avatar-lg driver" src="/avatars/sam.svg" alt="Sam">
+            <div>
+              <h3 id="vSamTitle">Sam (Soporte de Drivers)</h3>
+              <div class="muted" style="font-size:12px">Atiende altas, documentos, pagos y soporte a conductores.</div>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field"><label>Motor TTS</label><select id="vSamEngine"></select></div>
+            <div class="field"><label>Voz</label><select id="vSamVoice"></select></div>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Velocidad (speed)</label>
+            <div class="range-row"><input type="range" id="vSamSpeed" min="0.80" max="1.20" step="0.01" value="0.95"><span class="range-val" id="vSamSpeedVal">0.95</span></div>
+          </div>
+          <details class="voice-details">
+            <summary>Prosodia avanzada (solo ZONOS3-Mini)</summary>
+            <div class="field" style="margin-top:8px">
+              <label>Expresividad (temperature)</label>
+              <div class="range-row"><input type="range" id="vSamTemp" min="0.50" max="1.05" step="0.01" value="0.82"><span class="range-val" id="vSamTempVal">0.82</span></div>
+            </div>
+            <div class="field" style="margin-top:8px">
+              <label>Variación (top_p)</label>
+              <div class="range-row"><input type="range" id="vSamTopP" min="0.50" max="0.95" step="0.01" value="0.76"><span class="range-val" id="vSamTopPVal">0.76</span></div>
+            </div>
+          </details>
+          <div class="voice-preview">
+            <div class="field"><label>Texto de prueba (inglés)</label><input type="text" id="vSamPreviewText" placeholder="Good afternoon, Sam here in Driver Support. How can I help you today?"></div>
+            <div class="row-actions">
+              <button type="button" class="btn-blue" id="btnPreviewSam">▶ Escuchar prueba</button>
+              <span class="muted" style="font-size:12px" id="vSamPreviewStatus"></span>
+            </div>
+            <audio id="audioPreviewSam" class="voice-audio hidden" controls></audio>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-grid" style="margin-top:14px">
+        <div class="card">
+          <h3 style="margin-bottom:8px">Centralita / Recepcionista (WAV)</h3>
+          <div class="two-col">
+            <div class="field"><label>Motor TTS</label><select id="vRecEngine"></select></div>
+            <div class="field"><label>Voz</label><select id="vRecVoice"></select></div>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Velocidad (speed)</label>
+            <div class="range-row"><input type="range" id="vRecSpeed" min="0.80" max="1.20" step="0.01" value="0.98"><span class="range-val" id="vRecSpeedVal">0.98</span></div>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Guion bienvenida (opcional — vacío usa el texto por defecto)</label>
+            <textarea id="vRecWelcome" rows="2" maxlength="400" placeholder="Welcome to NorthStar Logistics..."></textarea>
+          </div>
+          <div class="two-col" style="margin-top:8px">
+            <div class="field">
+              <label>Transferencia a Ventas (opcional)</label>
+              <input type="text" id="vRecTransAlex" maxlength="400" placeholder="Thank you. Putting you through to Alex now.">
+            </div>
+            <div class="field">
+              <label>Transferencia a Soporte (opcional)</label>
+              <input type="text" id="vRecTransSam" maxlength="400" placeholder="Thank you. Putting you through to Sam now.">
+            </div>
+          </div>
+          <div class="voice-preview">
+            <div class="row-actions">
+              <button type="button" class="btn-blue" id="btnPreviewRec">▶ Escuchar bienvenida</button>
+              <button type="button" class="btn-secondary" id="btnRegenRec">🔄 Regenerar audios WAV</button>
+              <span class="pill" id="vClipsBadge">WAVs: —</span>
+            </div>
+            <audio id="audioPreviewRec" class="voice-audio hidden" controls></audio>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:8px">Audio, Latencia y Filtro de Ruido</h3>
+          <div class="toggle-row">
+            <div>
+              <b>Pre-calentamiento automático al entrar llamada</b>
+              <div class="muted" style="font-size:12px">Despierta ZONOS3-Mini mientras suena la bienvenida (~340 ms TTFA en vez de ~5,6 s).</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="vPrewarm"><span class="slider"></span></label>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Repetition penalty (ZONOS3 — 1.85 recomendado para voz natural)</label>
+            <div class="range-row"><input type="range" id="vRepPen" min="1.20" max="2.60" step="0.01" value="1.85"><span class="range-val" id="vRepPenVal">1.85</span></div>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Pausa Smart Turn antes de responder (segundos)</label>
+            <div class="range-row"><input type="range" id="vSmartTurn" min="0.40" max="2.00" step="0.05" value="0.85"><span class="range-val" id="vSmartTurnVal">0.85</span></div>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Umbral Noise Gate (RMS — más alto filtra más ruido)</label>
+            <div class="range-row"><input type="range" id="vGateRms" min="0.004" max="0.040" step="0.001" value="0.015"><span class="range-val" id="vGateRmsVal">0.015</span></div>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Mezcla GTCRN Neural Denoiser (wet)</label>
+            <div class="range-row"><input type="range" id="vGateWet" min="0.00" max="1.00" step="0.05" value="0.80"><span class="range-val" id="vGateWetVal">0.80</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="voice-actions">
+        <button type="button" class="btn-primary" id="btnSaveVoice">Guardar configuración (en vivo)</button>
+        <button type="button" class="btn-secondary" id="btnResetVoice">Restaurar recomendados</button>
+        <span class="muted" style="font-size:12px" id="vSaveHint">Los cambios de centralita requieren pulsar «Regenerar audios WAV».</span>
+      </div>
+    </section>
+
     <section id="viewSettings" class="hidden">
       <div class="settings-grid">
         <div class="card">
           <h3 style="margin-bottom:10px">Ajustes de Centralita y Correos</h3>
           <div class="toggle-row">
             <div>
-              <b>Centralita femenina (imogen)</b>
+              <b id="switchboardTitle">Centralita femenina (recepcionista)</b>
               <div class="muted" style="font-size:12px" id="switchboardHint">Contesta una recepcionista en inglés y deriva a ventas (1) o soporte de conductores (2).</div>
             </div>
             <label class="switch"><input type="checkbox" id="setSwitchboard"><span class="slider"></span></label>
@@ -347,6 +510,10 @@ function applyBrandUI(){
   const sup = brand.support_agent_name || "Sam";
   document.getElementById("switchboardHint").textContent =
     `Contesta una recepcionista en inglés y deriva a ${sales} (ventas/1) o ${sup} (drivers/2).`;
+  document.getElementById("vAlexTitle").textContent = `${sales} (Ventas / Clientes)`;
+  document.getElementById("vSamTitle").textContent = `${sup} (Soporte de Drivers)`;
+  document.getElementById("vAlexPreviewText").placeholder = `Good afternoon, ${sales} here from ${brand.company_name}. How can I help you today?`;
+  document.getElementById("vSamPreviewText").placeholder = `Good afternoon, ${sup} here in ${brand.support_agent_role || "Driver Support"}. How can I help you today?`;
   document.getElementById("waToggleTitle").textContent =
     `Respuestas automáticas de WhatsApp (${sales} / ${sup})`;
   document.getElementById("waToggleHint").textContent =
@@ -396,6 +563,7 @@ async function loadStatus(){
   document.getElementById("tunnelInfo").textContent = st.tunnel_url ? `URL pública: ${st.tunnel_url}` : "";
 
   const s = st.settings || {};
+  document.getElementById("switchboardTitle").textContent = `Centralita femenina (${s.receptionist_voice || "bf_alice"})`;
   document.getElementById("setSwitchboard").checked = s.switchboard_enabled === "1";
   document.getElementById("setWaAuto").checked = s.whatsapp_autoreply_enabled !== "0";
   document.getElementById("setAutoEmail").checked = s.auto_send_customer_email === "1";
@@ -728,6 +896,249 @@ function renderDetail(rec){
   });
 }
 
+let voiceCatalog = { engines: [], zonos_voices: [], kokoro_voices: [] };
+let voiceDefaults = {};
+let previewBlobUrls = {};
+
+function fillSelectOptions(sel, items, selectedVal){
+  sel.innerHTML = (items || []).map(it => `<option value="${esc(it.id)}">${esc(it.label)}</option>`).join("");
+  if(selectedVal && (items || []).some(it => it.id === selectedVal)){
+    sel.value = selectedVal;
+  }
+}
+
+function voiceItemsForEngine(engine){
+  return engine === "kokoro" ? (voiceCatalog.kokoro_voices || []) : (voiceCatalog.zonos_voices || []);
+}
+
+function bindRange(id, valId, decimals=2){
+  const el = document.getElementById(id);
+  const out = document.getElementById(valId);
+  const sync = () => { out.textContent = Number(el.value).toFixed(decimals); };
+  el.addEventListener("input", sync);
+  sync();
+}
+
+function setRange(id, valId, val, decimals=2){
+  const el = document.getElementById(id);
+  el.value = String(val);
+  document.getElementById(valId).textContent = Number(val).toFixed(decimals);
+}
+
+function populateVoiceForm(cfg){
+  const pairs = [
+    ["vAlexEngine", "vAlexVoice", cfg.voice_alex_engine, cfg.voice_alex_voice],
+    ["vSamEngine", "vSamVoice", cfg.voice_sam_engine, cfg.voice_sam_voice],
+    ["vRecEngine", "vRecVoice", cfg.receptionist_engine, cfg.receptionist_voice],
+  ];
+  for(const [engId, voxId, eng, vox] of pairs){
+    const engSel = document.getElementById(engId);
+    const voxSel = document.getElementById(voxId);
+    fillSelectOptions(engSel, voiceCatalog.engines, eng);
+    fillSelectOptions(voxSel, voiceItemsForEngine(engSel.value), vox);
+  }
+  setRange("vAlexSpeed", "vAlexSpeedVal", cfg.voice_alex_speed || "1.00", 2);
+  setRange("vAlexTemp", "vAlexTempVal", cfg.voice_alex_temperature || "0.78", 2);
+  setRange("vAlexTopP", "vAlexTopPVal", cfg.voice_alex_top_p || "0.72", 2);
+  setRange("vSamSpeed", "vSamSpeedVal", cfg.voice_sam_speed || "0.95", 2);
+  setRange("vSamTemp", "vSamTempVal", cfg.voice_sam_temperature || "0.82", 2);
+  setRange("vSamTopP", "vSamTopPVal", cfg.voice_sam_top_p || "0.76", 2);
+  setRange("vRecSpeed", "vRecSpeedVal", cfg.receptionist_speed || "0.98", 2);
+  document.getElementById("vRecWelcome").value = cfg.receptionist_welcome_text || "";
+  document.getElementById("vRecTransAlex").value = cfg.receptionist_transfer_alex_text || "";
+  document.getElementById("vRecTransSam").value = cfg.receptionist_transfer_sam_text || "";
+  document.getElementById("vPrewarm").checked = cfg.incoming_prewarm_enabled !== "0";
+  setRange("vRepPen", "vRepPenVal", cfg.zonos_repetition_penalty || "1.85", 2);
+  setRange("vSmartTurn", "vSmartTurnVal", cfg.smart_turn_stop_secs || "0.85", 2);
+  setRange("vGateRms", "vGateRmsVal", cfg.noise_gate_rms_threshold || "0.015", 3);
+  setRange("vGateWet", "vGateWetVal", cfg.noise_gate_wet || "0.80", 2);
+}
+
+function collectVoicePayload(){
+  return {
+    voice_alex_engine: document.getElementById("vAlexEngine").value,
+    voice_alex_voice: document.getElementById("vAlexVoice").value,
+    voice_alex_speed: Number(document.getElementById("vAlexSpeed").value),
+    voice_alex_temperature: Number(document.getElementById("vAlexTemp").value),
+    voice_alex_top_p: Number(document.getElementById("vAlexTopP").value),
+    voice_sam_engine: document.getElementById("vSamEngine").value,
+    voice_sam_voice: document.getElementById("vSamVoice").value,
+    voice_sam_speed: Number(document.getElementById("vSamSpeed").value),
+    voice_sam_temperature: Number(document.getElementById("vSamTemp").value),
+    voice_sam_top_p: Number(document.getElementById("vSamTopP").value),
+    receptionist_engine: document.getElementById("vRecEngine").value,
+    receptionist_voice: document.getElementById("vRecVoice").value,
+    receptionist_speed: Number(document.getElementById("vRecSpeed").value),
+    receptionist_welcome_text: document.getElementById("vRecWelcome").value.trim(),
+    receptionist_transfer_alex_text: document.getElementById("vRecTransAlex").value.trim(),
+    receptionist_transfer_sam_text: document.getElementById("vRecTransSam").value.trim(),
+    incoming_prewarm_enabled: document.getElementById("vPrewarm").checked,
+    zonos_repetition_penalty: Number(document.getElementById("vRepPen").value),
+    smart_turn_stop_secs: Number(document.getElementById("vSmartTurn").value),
+    noise_gate_rms_threshold: Number(document.getElementById("vGateRms").value),
+    noise_gate_wet: Number(document.getElementById("vGateWet").value),
+  };
+}
+
+async function loadVoiceConfig(){
+  const data = await api("/api/admin/voice-config");
+  voiceCatalog = data.catalog || voiceCatalog;
+  voiceDefaults = data.defaults || {};
+  if(data.brand && typeof data.brand === "object"){
+    brand = { ...brand, ...data.brand };
+    applyBrandUI();
+  }
+  populateVoiceForm(data.config || voiceDefaults);
+  const ready = data.clips_ready || {};
+  const okCount = Object.values(ready).filter(Boolean).length;
+  const total = Object.keys(ready).length || 3;
+  document.getElementById("vClipsBadge").textContent = `WAVs: ${okCount}/${total} listos`;
+}
+
+async function runVoicePreview(key, btnEl, audioEl, statusEl, payload){
+  const orig = btnEl.textContent;
+  btnEl.disabled = true;
+  btnEl.textContent = "Generando...";
+  if(statusEl) statusEl.textContent = "";
+  try {
+    const res = await fetch("/api/admin/voice-preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify(payload),
+    });
+    if(res.status === 401){ showLogin(); throw new Error("No autorizado"); }
+    if(!res.ok){
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Error HTTP ${res.status}`);
+    }
+    const blob = await res.blob();
+    if(previewBlobUrls[key]) URL.revokeObjectURL(previewBlobUrls[key]);
+    const url = URL.createObjectURL(blob);
+    previewBlobUrls[key] = url;
+    audioEl.src = url;
+    audioEl.classList.remove("hidden");
+    await audioEl.play().catch(() => {});
+    if(statusEl) statusEl.textContent = "Lista";
+  } catch(e){
+    if(statusEl) statusEl.textContent = "";
+    toast(e.message, true);
+  } finally {
+    btnEl.disabled = false;
+    btnEl.textContent = orig;
+  }
+}
+
+for(const [engId, voxId] of [["vAlexEngine","vAlexVoice"],["vSamEngine","vSamVoice"],["vRecEngine","vRecVoice"]]){
+  document.getElementById(engId).addEventListener("change", (e) => {
+    const voxSel = document.getElementById(voxId);
+    fillSelectOptions(voxSel, voiceItemsForEngine(e.target.value), null);
+  });
+}
+
+bindRange("vAlexSpeed", "vAlexSpeedVal", 2);
+bindRange("vAlexTemp", "vAlexTempVal", 2);
+bindRange("vAlexTopP", "vAlexTopPVal", 2);
+bindRange("vSamSpeed", "vSamSpeedVal", 2);
+bindRange("vSamTemp", "vSamTempVal", 2);
+bindRange("vSamTopP", "vSamTopPVal", 2);
+bindRange("vRecSpeed", "vRecSpeedVal", 2);
+bindRange("vRepPen", "vRepPenVal", 2);
+bindRange("vSmartTurn", "vSmartTurnVal", 2);
+bindRange("vGateRms", "vGateRmsVal", 3);
+bindRange("vGateWet", "vGateWetVal", 2);
+
+document.getElementById("btnPreviewAlex").addEventListener("click", () => {
+  runVoicePreview(
+    "alex",
+    document.getElementById("btnPreviewAlex"),
+    document.getElementById("audioPreviewAlex"),
+    document.getElementById("vAlexPreviewStatus"),
+    {
+      engine: document.getElementById("vAlexEngine").value,
+      voice: document.getElementById("vAlexVoice").value,
+      speed: Number(document.getElementById("vAlexSpeed").value),
+      temperature: Number(document.getElementById("vAlexTemp").value),
+      top_p: Number(document.getElementById("vAlexTopP").value),
+      repetition_penalty: Number(document.getElementById("vRepPen").value),
+      text: document.getElementById("vAlexPreviewText").value.trim()
+        || document.getElementById("vAlexPreviewText").placeholder,
+    }
+  );
+});
+
+document.getElementById("btnPreviewSam").addEventListener("click", () => {
+  runVoicePreview(
+    "sam",
+    document.getElementById("btnPreviewSam"),
+    document.getElementById("audioPreviewSam"),
+    document.getElementById("vSamPreviewStatus"),
+    {
+      engine: document.getElementById("vSamEngine").value,
+      voice: document.getElementById("vSamVoice").value,
+      speed: Number(document.getElementById("vSamSpeed").value),
+      temperature: Number(document.getElementById("vSamTemp").value),
+      top_p: Number(document.getElementById("vSamTopP").value),
+      repetition_penalty: Number(document.getElementById("vRepPen").value),
+      text: document.getElementById("vSamPreviewText").value.trim()
+        || document.getElementById("vSamPreviewText").placeholder,
+    }
+  );
+});
+
+document.getElementById("btnPreviewRec").addEventListener("click", () => {
+  const defaultTxt = `Welcome to ${brand.company_name}. How can I direct your call today? For sales or customer enquiries, say sales or press 1. For ${(brand.support_agent_role || "driver support").toLowerCase()}, say driver or press 2.`;
+  runVoicePreview(
+    "rec",
+    document.getElementById("btnPreviewRec"),
+    document.getElementById("audioPreviewRec"),
+    null,
+    {
+      engine: document.getElementById("vRecEngine").value,
+      voice: document.getElementById("vRecVoice").value,
+      speed: Number(document.getElementById("vRecSpeed").value),
+      repetition_penalty: Number(document.getElementById("vRepPen").value),
+      text: document.getElementById("vRecWelcome").value.trim() || defaultTxt,
+    }
+  );
+});
+
+document.getElementById("btnSaveVoice").addEventListener("click", async () => {
+  const btn = document.getElementById("btnSaveVoice");
+  btn.disabled = true;
+  try {
+    await api("/api/admin/voice-config", {
+      method: "PUT",
+      body: JSON.stringify(collectVoicePayload()),
+    });
+    toast("Configuración de voz guardada (activa en la próxima llamada).");
+    await loadStatus();
+  } catch(e){ toast(e.message, true); }
+  finally { btn.disabled = false; }
+});
+
+document.getElementById("btnResetVoice").addEventListener("click", () => {
+  if(!Object.keys(voiceDefaults).length) return;
+  populateVoiceForm(voiceDefaults);
+  toast("Valores recomendados cargados (pulsa Guardar para aplicar).");
+});
+
+document.getElementById("btnRegenRec").addEventListener("click", async () => {
+  const btn = document.getElementById("btnRegenRec");
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = "Regenerando...";
+  try {
+    await api("/api/admin/voice-config", {
+      method: "PUT",
+      body: JSON.stringify(collectVoicePayload()),
+    });
+    const res = await api("/api/admin/receptionist/regenerate", { method: "POST" });
+    toast(`Audios de centralita regenerados: ${(res.generated || []).join(", ")}`);
+    await loadVoiceConfig();
+  } catch(e){ toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = orig; }
+});
+
 async function loadKnowledge(){
   const kb = await api("/api/admin/knowledge");
   document.getElementById("kbCustomers").value = kb.customers || "";
@@ -767,7 +1178,9 @@ document.querySelectorAll("[data-view]").forEach(btn => {
     btn.classList.add("active");
     const v = btn.dataset.view;
     document.getElementById("viewCalls").classList.toggle("hidden", v !== "calls");
+    document.getElementById("viewVoice").classList.toggle("hidden", v !== "voice");
     document.getElementById("viewSettings").classList.toggle("hidden", v !== "settings");
+    if(v === "voice") { loadVoiceConfig(); }
     if(v === "settings") { loadStatus(); loadKnowledge(); }
   });
 });

@@ -61,6 +61,36 @@ check("route: 'courier onboarding' -> sam", receptionist.classify_switchboard_ro
 check("route: 'sales' -> alex", receptionist.classify_switchboard_route("sales please") == "alex")
 check("route: 'move a sofa' -> alex", receptionist.classify_switchboard_route("I want to move a sofa") == "alex")
 check("route: empty -> alex default", receptionist.classify_switchboard_route("", "") == "alex")
+check("route: 'drive' -> sam", receptionist.classify_switchboard_route("drive") == "sam")
+check("route: 'two' -> sam", receptionist.classify_switchboard_route("two") == "sam")
+
+import voice_config
+try:
+    voice_config.sanitize_voice_updates({"voice_alex_engine": "bogus"})
+    bad_eng_rejected = False
+except ValueError:
+    bad_eng_rejected = True
+try:
+    voice_config.sanitize_voice_updates({"voice_alex_engine": "kokoro", "voice_alex_voice": "rupert"})
+    bad_vox_rejected = False
+except ValueError:
+    bad_vox_rejected = True
+clamped = voice_config.sanitize_voice_updates({
+    "voice_sam_speed": 9.9,
+    "smart_turn_stop_secs": 0.01,
+    "noise_gate_wet": 5.0,
+    "incoming_prewarm_enabled": False,
+})
+check(
+    "voice_config: validates allowlists and clamps floats",
+    bad_eng_rejected
+    and bad_vox_rejected
+    and clamped["voice_sam_speed"] == "1.20"
+    and clamped["smart_turn_stop_secs"] == "0.40"
+    and clamped["noise_gate_wet"] == "1.00"
+    and clamped["incoming_prewarm_enabled"] == "0",
+    (bad_eng_rejected, bad_vox_rejected, clamped),
+)
 
 
 # 3. leads_store.py: SQLite init, JSONL migration, CRUD, settings
@@ -196,8 +226,8 @@ with patch.object(server, "_warmup_all", return_value=None):
         with patch.object(Path, "exists", autospec=True, side_effect=lambda p: True if p.name == "welcome.wav" else os.path.exists(p)):
             r_sw = local_client.post("/twilio/inbound", data={"From": "+447700900111"})
             check(
-                "server: /twilio/inbound returns switchboard Gather + welcome.wav",
-                r_sw.status_code == 200 and "/audio/welcome.wav" in r_sw.text and "/twilio/route" in r_sw.text and 'value="+447700900111"' in r_sw.text,
+                "server: /twilio/inbound returns switchboard Gather + welcome.wav + hints",
+                r_sw.status_code == 200 and "/audio/welcome.wav" in r_sw.text and "/twilio/route" in r_sw.text and 'value="+447700900111"' in r_sw.text and "hints=" in r_sw.text,
                 r_sw.text,
             )
 
@@ -218,8 +248,12 @@ with patch.object(server, "_warmup_all", return_value=None):
     r_html = local_client.get("/admin")
     r_unauth = local_client.get("/api/admin/calls")
     check(
-        "admin: GET /admin returns MLX Voice Desk HTML 200",
-        r_html.status_code == 200 and "MLX Voice Desk" in r_html.text and "btnSendWa" in r_html.text,
+        "admin: GET /admin returns MLX Voice Desk HTML 200 with Voice Studio",
+        r_html.status_code == 200
+        and "MLX Voice Desk" in r_html.text
+        and "btnSendWa" in r_html.text
+        and "viewVoice" in r_html.text
+        and "btnSaveVoice" in r_html.text,
     )
     check("admin: /api/admin/calls requires login (401)", r_unauth.status_code == 401, r_unauth.status_code)
 
@@ -330,8 +364,63 @@ with patch.object(server, "_warmup_all", return_value=None):
         r_html.headers.get("x-frame-options") == "DENY"
         and r_html.headers.get("x-content-type-options") == "nosniff"
         and r_html.headers.get("referrer-policy") == "no-referrer"
-        and "no-store" in (r_html.headers.get("cache-control") or ""),
+        and "no-store" in (r_html.headers.get("cache-control") or "")
+        and "media-src 'self' blob:" in (r_html.headers.get("content-security-policy") or ""),
         dict(r_html.headers),
+    )
+
+    # Voice & Audio Studio endpoints (auth + validation + preview + regenerate)
+    r_vc_unauth = TestClient(server.app, client=("127.0.0.1", 50000)).get("/api/admin/voice-config")
+    r_vp_unauth = TestClient(server.app, client=("127.0.0.1", 50000)).post("/api/admin/voice-preview", json={"engine": "kokoro", "voice": "bf_alice"})
+    r_rr_unauth = TestClient(server.app, client=("127.0.0.1", 50000)).post("/api/admin/receptionist/regenerate")
+    check(
+        "admin: voice studio endpoints require login (401)",
+        r_vc_unauth.status_code == 401 and r_vp_unauth.status_code == 401 and r_rr_unauth.status_code == 401,
+        (r_vc_unauth.status_code, r_vp_unauth.status_code, r_rr_unauth.status_code),
+    )
+
+    with tempfile.TemporaryDirectory() as vc_td:
+        vc_dir = Path(vc_td)
+        with patch.object(leads_store, "DEFAULT_LEADS_DIR", vc_dir):
+            leads_store.init_db(vc_dir)
+            r_vc_get = local_client.get("/api/admin/voice-config")
+            r_vc_bad = local_client.put("/api/admin/voice-config", json={"voice_alex_engine": "kokoro", "voice_alex_voice": "rupert"})
+            r_vc_put = local_client.put(
+                "/api/admin/voice-config",
+                json={"voice_sam_engine": "zonos3", "voice_sam_voice": "wyatt", "voice_sam_speed": 0.92, "smart_turn_stop_secs": 0.90},
+            )
+            r_vc_after = local_client.get("/api/admin/voice-config")
+            check(
+                "admin: voice-config GET/PUT validates & persists",
+                r_vc_get.status_code == 200
+                and "catalog" in r_vc_get.json()
+                and r_vc_bad.status_code == 400
+                and r_vc_put.status_code == 200
+                and r_vc_after.json()["config"]["voice_sam_voice"] == "wyatt"
+                and r_vc_after.json()["config"]["voice_sam_speed"] == "0.92",
+                (r_vc_get.status_code, r_vc_bad.status_code, r_vc_put.status_code, r_vc_after.json()),
+            )
+
+    import admin_routes as adm_mod
+    fake_pcm = b"\x00\x00" * 1600
+    with patch.object(adm_mod, "synthesize_kokoro_sync", return_value=(fake_pcm, 24000, 12.0)):
+        r_vp_ok = local_client.post("/api/admin/voice-preview", json={"engine": "kokoro", "voice": "bf_alice", "speed": 0.98, "text": "Hello"})
+    r_vp_bad = local_client.post("/api/admin/voice-preview", json={"engine": "kokoro", "voice": "not_a_voice"})
+    check(
+        "admin: voice-preview returns WAV and rejects invalid voice",
+        r_vp_ok.status_code == 200
+        and r_vp_ok.headers.get("content-type", "").startswith("audio/wav")
+        and r_vp_ok.content[:4] == b"RIFF"
+        and r_vp_bad.status_code == 400,
+        (r_vp_ok.status_code, r_vp_ok.headers.get("content-type"), r_vp_ok.content[:4], r_vp_bad.status_code),
+    )
+
+    with patch.object(receptionist, "ensure_receptionist_audio", return_value=["welcome.wav", "transfer_alex.wav", "transfer_sam.wav"]):
+        r_rr_ok = local_client.post("/api/admin/receptionist/regenerate")
+    check(
+        "admin: receptionist/regenerate returns generated list",
+        r_rr_ok.status_code == 200 and r_rr_ok.json().get("ok") is True and len(r_rr_ok.json().get("generated") or []) == 3,
+        r_rr_ok.text,
     )
 
     tok = server.issue_ws_token()

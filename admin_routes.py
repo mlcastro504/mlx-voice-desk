@@ -17,8 +17,20 @@ from pydantic import BaseModel
 import brand_config
 import leads_store
 import mailer
+import receptionist
+import voice_config
 from prompts import knowledge_file_path
-from services import DEFAULT_OLLAMA_MODEL, DEFAULT_OLLAMA_URL, DEFAULT_TTS_ENGINE
+from services import (
+    DEFAULT_KOKORO_MODEL,
+    DEFAULT_OLLAMA_MODEL,
+    DEFAULT_OLLAMA_URL,
+    DEFAULT_TTS_ENGINE,
+    DEFAULT_ZONOS_MODEL,
+    DEFAULT_ZONOS_REF_AUDIO,
+    pcm16_to_wav_bytes,
+    synthesize_kokoro_sync,
+    synthesize_zonos_wav_sync,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 ADMIN_HTML = BASE_DIR / "static" / "admin.html"
@@ -120,6 +132,16 @@ class CallbackBody(BaseModel):
 
 class KnowledgeBody(BaseModel):
     content: str
+
+
+class VoicePreviewBody(BaseModel):
+    engine: str = "zonos3"
+    voice: str = "rupert"
+    speed: float = 1.0
+    temperature: float = 0.78
+    top_p: float = 0.72
+    repetition_penalty: float = 1.85
+    text: str = ""
 
 
 @router.get("/admin")
@@ -435,3 +457,106 @@ async def admin_put_settings(request: Request):
     updated = leads_store.update_settings(body if isinstance(body, dict) else {})
     logger.info(f"[ADMIN] updated settings keys={list((body or {}).keys())}")
     return JSONResponse(updated)
+
+
+@router.get("/api/admin/voice-config")
+async def admin_get_voice_config(request: Request):
+    _require_admin(request)
+    clips_ready = {
+        name: (receptionist.AUDIO_DIR / name).exists()
+        for name in sorted(receptionist.ALLOWED_CLIPS)
+    }
+    return JSONResponse(
+        {
+            "config": voice_config.get_voice_settings(),
+            "defaults": voice_config.VOICE_DEFAULTS,
+            "catalog": voice_config.CATALOG,
+            "clips_ready": clips_ready,
+            "brand": brand_config.get_brand_snapshot(),
+        }
+    )
+
+
+@router.put("/api/admin/voice-config")
+async def admin_put_voice_config(request: Request):
+    _require_admin(request)
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Payload JSON inválido")
+    try:
+        clean = voice_config.sanitize_voice_updates(body, current=voice_config.get_voice_settings())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    leads_store.update_settings(clean)
+    logger.info(f"[ADMIN] updated voice config keys={sorted(clean.keys())}")
+    return JSONResponse({"ok": True, "config": voice_config.get_voice_settings()})
+
+
+@router.post("/api/admin/voice-preview")
+async def admin_voice_preview(body: VoicePreviewBody, request: Request):
+    _require_admin(request)
+    engine = (body.engine or "").strip().lower()
+    voice = (body.voice or "").strip()
+    try:
+        allowed = voice_config.valid_voices_for_engine(engine)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    if voice not in allowed:
+        raise HTTPException(status_code=400, detail=f"Voz inválida {voice!r} para el motor {engine!r}")
+
+    company = brand_config.get_company_name()
+    sample_text = voice_config.sanitize_text(body.text, max_len=240)
+    if not sample_text:
+        sample_text = f"Good afternoon, this is a quick voice preview from {company}. How can I help you today?"
+
+    speed = max(0.80, min(1.20, float(body.speed)))
+    temperature = max(0.50, min(1.05, float(body.temperature)))
+    top_p = max(0.50, min(0.95, float(body.top_p)))
+    rep_pen = max(1.20, min(2.60, float(body.repetition_penalty)))
+
+    try:
+        if engine == "kokoro":
+            pcm16, sr, _ms = await asyncio.to_thread(
+                synthesize_kokoro_sync,
+                sample_text,
+                voice,
+                "b",
+                speed,
+                "bf_alice" if voice.startswith("bf_") else "bm_george",
+                os.getenv("KOKORO_MODEL", DEFAULT_KOKORO_MODEL),
+            )
+            if not pcm16:
+                raise RuntimeError("Kokoro produced empty audio")
+            wav_bytes = pcm16_to_wav_bytes(pcm16, sr)
+        else:
+            wav_bytes, _sr, _ms = await asyncio.to_thread(
+                synthesize_zonos_wav_sync,
+                sample_text,
+                voice=voice,
+                speed=speed,
+                temperature=temperature,
+                top_p=top_p,
+                repetition_penalty=rep_pen,
+                model_id=os.getenv("ZONOS_MODEL", DEFAULT_ZONOS_MODEL),
+                ref_audio=os.getenv("ZONOS_REF_AUDIO", DEFAULT_ZONOS_REF_AUDIO) or None,
+            )
+    except Exception as exc:
+        logger.warning(f"[ADMIN] voice-preview failed ({engine}/{voice}): {exc}")
+        raise HTTPException(status_code=500, detail=f"No se pudo generar la prueba de audio: {exc}")
+
+    return Response(
+        content=wav_bytes,
+        media_type="audio/wav",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.post("/api/admin/receptionist/regenerate")
+async def admin_receptionist_regenerate(request: Request):
+    _require_admin(request)
+    try:
+        generated = await asyncio.to_thread(receptionist.ensure_receptionist_audio, True)
+    except Exception as exc:
+        logger.warning(f"[ADMIN] receptionist regenerate failed: {exc}")
+        raise HTTPException(status_code=500, detail=f"No se pudieron regenerar los audios: {exc}")
+    return JSONResponse({"ok": True, "generated": generated})

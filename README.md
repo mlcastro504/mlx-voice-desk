@@ -15,12 +15,13 @@ Rebrand everything (`COMPANY_NAME`, agents, phone numbers, app links, allowed do
 
 ## Key Features
 
-- **Real-time AI phone switchboard (Twilio Media Streams + Pipecat):** British receptionist (`imogen`) routes callers by speech or DTMF (`1` Sales / `2` Support) to distinct AI personas (`Alex` / `Sam`).
+- **Real-time AI phone switchboard (Twilio Media Streams + Pipecat):** British receptionist (`bf_alice` via Kokoro by default, customizable) routes callers by speech (with TwiML `hints`) or DTMF (`1` Sales / `2` Support) to distinct AI personas (`Alex` / `Sam`).
+- **Live Voice & Audio Studio (`/admin`):** Switch TTS engine (`ZONOS3-Mini` / `Kokoro`), native voice, speed, prosody (`temperature`, `top_p`, `repetition_penalty`), incoming-call pre-warming, noise-gate sensitivity, and custom receptionist scripts right from the browser — with 1-click WAV audio previews and **zero server restart required**.
 - **Apple Silicon MLX speech pipeline (zero per-minute STT/TTS fees):**
   - **GTCRN** real-time neural speech denoising + **WeSpeaker** foreground voiceprint focus to reject distant TV/background voices.
   - **Silero VAD** + **Smart Turn v3.2** for natural barge-in and conversational pacing.
   - **Parakeet TDT 0.6B v3 (MLX)** primary STT + **Whisper large-v3-turbo (MLX)** automatic second pass for UK postcode dictation.
-  - **ZONOS3-Mini (44.1 kHz streaming)** or lighter **Kokoro-82M** TTS, with instant cancellation on interruption.
+  - **ZONOS3-Mini (44.1 kHz streaming, ~340 ms TTFA with incoming-call pre-warming)** or lighter **Kokoro-82M** TTS, with instant cancellation on interruption. Skips preloading unused Kokoro at startup to save RAM.
   - **Dictation turn tracker** built for noisy 8 kHz phone lines: patiently holds pauses during dictated UK phone numbers, NATO/everyday-word postcodes (verified live via Postcodes.io), and email addresses.
 - **Omnichannel shared brain (one Markdown KB per department):**
   - **Phone:** Twilio WebSocket `/ws`
@@ -145,6 +146,7 @@ Open **`http://127.0.0.1:8096/admin`** and sign in with `ADMIN_PASSWORD`.
 ```text
 mlx-voice-desk/
 ├── brand_config.py            # Dynamic white-label config driven by .env
+├── voice_config.py            # Live Voice & Audio Studio allowlist, defaults & clamping
 ├── server.py                  # FastAPI entrypoint, Twilio webhooks, /ws, /health
 ├── bot.py                     # Pipecat real-time call pipeline
 ├── services.py                # Parakeet STT, ZONOS3/Kokoro TTS, GTCRN, WeSpeaker, Ollama LLM

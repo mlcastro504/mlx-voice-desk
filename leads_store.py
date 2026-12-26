@@ -15,6 +15,7 @@ from loguru import logger
 import brand_config
 from dictation import strip_annotation
 from mailer import format_app_links_block
+import voice_config
 import voice_guard
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -96,13 +97,15 @@ def _dept_for_persona(persona: str | None) -> str:
 
 
 def _default_settings() -> dict[str, str]:
-    return {
+    out = {
         "auto_send_customer_email": "0",
         "notify_internal_enabled": "1",
         "internal_notify_email": brand_config.get_internal_notify_email(),
         "switchboard_enabled": "1",
         "whatsapp_autoreply_enabled": "1",
     }
+    out.update(voice_config.VOICE_DEFAULTS)
+    return out
 
 
 def _clean_messages(messages: list[Any]) -> list[dict[str, str]]:
@@ -329,6 +332,7 @@ def update_settings(updates: dict[str, Any], leads_dir: Path | None = None) -> d
         "internal_notify_email",
         "switchboard_enabled",
         "whatsapp_autoreply_enabled",
+        *voice_config.VOICE_DEFAULTS.keys(),
     }
     with _connect(leads_dir) as conn:
         for k, v in (updates or {}).items():
@@ -559,7 +563,7 @@ async def _extract_lead(
         "stream": False,
         "think": False,
         "format": "json",
-        "options": {"temperature": 0.0, "num_predict": 1400},
+        "options": {"temperature": 0.0, "num_predict": 2800},
     }
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(30.0, connect=5.0)) as client:

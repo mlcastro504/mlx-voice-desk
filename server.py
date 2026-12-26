@@ -27,6 +27,7 @@ import brand_config  # noqa: E402
 import chat_routes  # noqa: E402
 import leads_store  # noqa: E402
 import receptionist  # noqa: E402
+import voice_config  # noqa: E402
 import whatsapp_routes  # noqa: E402
 from bot import run_twilio_call  # noqa: E402
 from prompts import PERSONAS, normalize_persona  # noqa: E402
@@ -38,9 +39,11 @@ from services import (  # noqa: E402
     DEFAULT_TTS_ENGINE,
     DEFAULT_ZONOS_MODEL,
     DEFAULT_ZONOS_REF_AUDIO,
+    last_tts_idle_secs,
     load_kokoro_model,
     load_parakeet_model,
     load_zonos_model,
+    prewarm_zonos_fast_sync,
     synthesize_kokoro_sync,
     warmup_zonos_sync,
 )
@@ -52,11 +55,45 @@ CALLER_RATE_LIMIT_MAX = int(os.getenv("CALLER_RATE_LIMIT_MAX", "6"))
 CALLER_RATE_LIMIT_WINDOW_S = int(os.getenv("CALLER_RATE_LIMIT_WINDOW_S", "900"))
 _USED_WS_NONCES: dict[str, float] = {}
 _CALLER_HITS: dict[str, list[float]] = {}
+_PREWARM_TASK: asyncio.Task | None = None
 STATE = {
     "models_loaded": False,
     "active_calls": 0,
     "warmup_error": None,
 }
+
+
+def _schedule_incoming_prewarm() -> None:
+    """Page ZONOS3-Mini weights back into unified RAM while welcome.wav plays."""
+    global _PREWARM_TASK
+    if not STATE.get("models_loaded") or STATE.get("active_calls", 0) > 0:
+        return
+    try:
+        acfg = voice_config.get_audio_config()
+        alex_cfg = voice_config.get_agent_voice_config("alex")
+        sam_cfg = voice_config.get_agent_voice_config("sam")
+    except Exception:
+        return
+    if not acfg["incoming_prewarm_enabled"]:
+        return
+    if alex_cfg["engine"] != "zonos3" and sam_cfg["engine"] != "zonos3":
+        return
+    if last_tts_idle_secs() < 90.0:
+        return
+    if _PREWARM_TASK is not None and not _PREWARM_TASK.done():
+        return
+    warm_voice = alex_cfg["voice"] if alex_cfg["engine"] == "zonos3" else sam_cfg["voice"]
+    zonos_id = os.getenv("ZONOS_MODEL", DEFAULT_ZONOS_MODEL)
+    zonos_ref = os.getenv("ZONOS_REF_AUDIO", DEFAULT_ZONOS_REF_AUDIO) or None
+    rep_pen = acfg["zonos_repetition_penalty"]
+
+    async def _run_prewarm() -> None:
+        try:
+            await asyncio.to_thread(prewarm_zonos_fast_sync, warm_voice, zonos_id, zonos_ref, rep_pen)
+        except Exception as exc:
+            logger.warning(f"[PREWARM] failed: {exc}")
+
+    _PREWARM_TASK = asyncio.create_task(_run_prewarm())
 
 
 def reset_caller_rate_limits() -> None:
@@ -96,19 +133,26 @@ async def _warmup_all() -> None:
         ollama_url = os.getenv("OLLAMA_URL", DEFAULT_OLLAMA_URL).rstrip("/")
         ollama_model = os.getenv("OLLAMA_MODEL", DEFAULT_OLLAMA_MODEL)
 
+        leads_store.init_db()
         await asyncio.to_thread(load_parakeet_model, parakeet_id)
-        if tts_engine == "kokoro":
+
+        alex_cfg = voice_config.get_agent_voice_config("alex")
+        sam_cfg = voice_config.get_agent_voice_config("sam")
+        acfg = voice_config.get_audio_config()
+        any_kokoro = tts_engine == "kokoro" or alex_cfg["engine"] == "kokoro" or sam_cfg["engine"] == "kokoro"
+        any_zonos = tts_engine != "kokoro" or alex_cfg["engine"] == "zonos3" or sam_cfg["engine"] == "zonos3"
+
+        if any_kokoro:
             await asyncio.to_thread(load_kokoro_model, kokoro_id)
             await asyncio.to_thread(synthesize_kokoro_sync, "Ready.", "bm_george", "b", 1.0, "bm_george", kokoro_id)
-        else:
+        if any_zonos:
+            warm_voice = alex_cfg["voice"] if alex_cfg["engine"] == "zonos3" else sam_cfg["voice"]
             await asyncio.to_thread(load_zonos_model, zonos_id)
-            await asyncio.to_thread(warmup_zonos_sync, "rupert", "en", zonos_id, zonos_ref)
-            try:
-                await asyncio.to_thread(receptionist.ensure_receptionist_audio)
-            except Exception as exc:
-                logger.error(f"Receptionist prompt audio generation failed: {exc}")
-
-        leads_store.init_db()
+            await asyncio.to_thread(warmup_zonos_sync, warm_voice, "en", zonos_id, zonos_ref, acfg["zonos_repetition_penalty"])
+        try:
+            await asyncio.to_thread(receptionist.ensure_receptionist_audio)
+        except Exception as exc:
+            logger.error(f"Receptionist prompt audio generation failed: {exc}")
 
         async with httpx.AsyncClient(timeout=30.0) as client:
             r = await client.post(
@@ -159,7 +203,8 @@ async def security_headers_middleware(request: Request, call_next):
     if path == "/admin":
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+            "img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; "
+            "base-uri 'none'; frame-ancestors 'none'"
         )
     return response
 
@@ -202,8 +247,8 @@ async def health(request: Request):
             "language": "en-GB",
             "tunnel_url": get_tunnel_url(),
             "personas": {
-                k: (v["voice_en"] if tts_engine == "kokoro" else v.get("zonos_en"))
-                for k, v in PERSONAS.items()
+                k: voice_config.get_agent_voice_config(k)["voice"]
+                for k in PERSONAS
             },
             "has_twilio_creds": bool(os.getenv("TWILIO_ACCOUNT_SID") and os.getenv("TWILIO_AUTH_TOKEN")),
         }
@@ -345,10 +390,13 @@ def _build_switchboard_twiml(request: Request, caller: str = "") -> Response:
         safe_caller = xml_escape(caller.strip(), {'"': "&quot;"})
         caller_param = f'<Parameter name="caller" value="{safe_caller}" />'
     base_url = f"{safe_scheme}://{safe_host}"
+    sales_hint = xml_escape(brand_config.get_sales_agent_name(), {'"': "&quot;"})
+    support_hint = xml_escape(brand_config.get_support_agent_name(), {'"': "&quot;"})
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>'
         "<Response>"
-        f'<Gather input="speech dtmf" numDigits="1" timeout="5" speechTimeout="auto" language="en-GB" '
+        f'<Gather input="speech dtmf" numDigits="1" timeout="6" speechTimeout="auto" language="en-GB" '
+        f'hints="sales, customer, delivery, quote, driver, drivers, driver support, courier, onboarding, one, two, {sales_hint}, {support_hint}" '
         f'action="{base_url}/twilio/route" method="POST">'
         f'<Play>{base_url}/audio/welcome.wav</Play>'
         "</Gather>"
@@ -408,6 +456,8 @@ async def _handle_twilio_webhook(request: Request, mode: str) -> Response:
         return Response(content=rl_xml, media_type="application/xml")
 
     explicit_persona = request.query_params.get("persona") or request.query_params.get("agent")
+    if mode == "inbound":
+        _schedule_incoming_prewarm()
     if mode == "inbound" and not explicit_persona:
         try:
             sw_on = leads_store.get_settings().get("switchboard_enabled", "1") == "1"
@@ -448,6 +498,7 @@ async def twilio_route(request: Request):
         return _busy_twiml()
 
     persona = receptionist.classify_switchboard_route(speech, digits)
+    logger.info(f"[SWITCHBOARD] route speech={speech!r} digits={digits!r} -> persona={persona}")
     host, scheme = _request_host_and_scheme(request)
     safe_host = xml_escape(host, {'"': "&quot;"})
     safe_scheme = xml_escape(scheme, {'"': "&quot;"})

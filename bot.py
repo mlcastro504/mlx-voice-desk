@@ -54,6 +54,7 @@ from services import (
     VoiceDeskTurnStopStrategy as TurnAnalyzerUserTurnStopStrategy,
     Zonos3MLXTTSService,
 )
+import voice_config
 import voice_guard
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -186,21 +187,27 @@ async def run_twilio_call(
         call_guard=call_guard,
     )
 
-    tts_engine = os.getenv("TTS_ENGINE", DEFAULT_TTS_ENGINE).strip().lower()
-    if tts_engine == "kokoro":
+    vcfg = voice_config.get_agent_voice_config(persona)
+    acfg = voice_config.get_audio_config()
+    if vcfg["engine"] == "kokoro":
         fallback_voice = "bm_george" if p_info["gender"] == "m" else "bf_emma"
         tts = KokoroMLXTTSService(
-            voice_en=p_info["voice_en"],
+            voice_en=vcfg["voice"],
             voice_es=p_info["voice_es"],
             fallback_voice=fallback_voice,
+            speed=vcfg["speed"],
             model_id=os.getenv("KOKORO_MODEL", DEFAULT_KOKORO_MODEL),
             sample_rate=24000,
         )
     else:
         tts = Zonos3MLXTTSService(
-            voice_en=p_info.get("zonos_en", "rupert"),
+            voice_en=vcfg["voice"],
             voice_es=p_info.get("zonos_es", "rodrigo"),
             ref_audio=os.getenv("ZONOS_REF_AUDIO", DEFAULT_ZONOS_REF_AUDIO) or None,
+            speed=vcfg["speed"],
+            temperature=vcfg["temperature"],
+            top_p=vcfg["top_p"],
+            repetition_penalty=vcfg["repetition_penalty"],
             model_id=os.getenv("ZONOS_MODEL", DEFAULT_ZONOS_MODEL),
             sample_rate=44100,
         )
@@ -225,7 +232,7 @@ async def run_twilio_call(
             user_turn_strategies=UserTurnStrategies(
                 stop=[
                     TurnAnalyzerUserTurnStopStrategy(
-                        turn_analyzer=LocalSmartTurnAnalyzerV3(params=SmartTurnParams(stop_secs=float(os.getenv("SMART_TURN_STOP_SECS", "0.85"))))
+                        turn_analyzer=LocalSmartTurnAnalyzerV3(params=SmartTurnParams(stop_secs=acfg["smart_turn_stop_secs"]))
                     )
                 ]
             ),
@@ -235,7 +242,11 @@ async def run_twilio_call(
     pipeline = Pipeline(
         [
             transport.input(),
-            TelephonyNoiseGateProcessor(rms_threshold=0.011, hang_secs=0.45),
+            TelephonyNoiseGateProcessor(
+                rms_threshold=acfg["noise_gate_rms_threshold"],
+                hang_secs=0.45,
+                wet=acfg["noise_gate_wet"],
+            ),
             stt,
             user_aggregator,
             dictation_tracker,

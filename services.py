@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import json
 import os
 import re
@@ -59,6 +60,25 @@ _KOKORO_MODEL: Any = None
 _KOKORO_MODEL_ID: str = ""
 _ZONOS_MODEL: Any = None
 _ZONOS_MODEL_ID: str = ""
+_LAST_TTS_MONOTONIC: float = 0.0
+
+
+def last_tts_idle_secs() -> float:
+    """Seconds since TTS last synthesized audio (large value if never run)."""
+    if _LAST_TTS_MONOTONIC <= 0.0:
+        return 1e9
+    return max(0.0, time.monotonic() - _LAST_TTS_MONOTONIC)
+
+
+def pcm16_to_wav_bytes(pcm16: bytes, sample_rate: int) -> bytes:
+    """Wrap mono 16-bit PCM bytes in a WAV container in memory."""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(int(sample_rate))
+        wf.writeframes(pcm16)
+    return buf.getvalue()
 
 DEFAULT_PARAKEET_MODEL = os.getenv("PARAKEET_MODEL", "mlx-community/parakeet-tdt-0.6b-v3")
 DEFAULT_KOKORO_MODEL = os.getenv("KOKORO_MODEL", "mlx-community/Kokoro-82M-bf16")
@@ -214,6 +234,8 @@ def synthesize_kokoro_sync(
         full = full[start_i:end_i]
     pcm16 = np.clip(full * 32767.0, -32768, 32767).astype(np.int16).tobytes()
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    global _LAST_TTS_MONOTONIC
+    _LAST_TTS_MONOTONIC = time.monotonic()
     return pcm16, sr, elapsed_ms
 
 
@@ -530,6 +552,7 @@ def warmup_zonos_sync(
     lang_code: str = "en",
     model_id: str = DEFAULT_ZONOS_MODEL,
     ref_audio: str | None = None,
+    repetition_penalty: float = 1.85,
 ) -> float:
     """Run one short streaming pass at startup to compile MLX kernels before first call."""
     model = load_zonos_model(model_id)
@@ -543,7 +566,7 @@ def warmup_zonos_sync(
             "temperature": 0.78,
             "top_p": 0.72,
             "top_k": 80,
-            "repetition_penalty": 2.4,
+            "repetition_penalty": float(repetition_penalty),
             "speaker_cfg_scale": 1.15,
             "speed": 1.0,
         }
@@ -554,8 +577,98 @@ def warmup_zonos_sync(
         for _ in model.generate(**gen_kwargs):
             pass
     ms = (time.perf_counter() - t0) * 1000.0
+    global _LAST_TTS_MONOTONIC
+    _LAST_TTS_MONOTONIC = time.monotonic()
     logger.info(f"ZONOS3-Mini MLX warmed in {ms:.0f} ms (voice={ref_audio or voice})")
     return ms
+
+
+def prewarm_zonos_fast_sync(
+    voice: str = "rupert",
+    model_id: str = DEFAULT_ZONOS_MODEL,
+    ref_audio: str | None = None,
+    repetition_penalty: float = 1.85,
+) -> float:
+    """Run a tiny 1-word pass to page ZONOS3-Mini MLX weights back into unified RAM."""
+    model = load_zonos_model(model_id)
+    t0 = time.perf_counter()
+    with MLX_LOCK:
+        gen_kwargs: dict[str, Any] = {
+            "text": "Ready.",
+            "lang_code": "en",
+            "stream": True,
+            "streaming_interval": 0.35,
+            "temperature": 0.78,
+            "top_p": 0.72,
+            "top_k": 80,
+            "repetition_penalty": float(repetition_penalty),
+            "speaker_cfg_scale": 1.15,
+            "speed": 1.0,
+        }
+        if ref_audio:
+            gen_kwargs["ref_audio"] = ref_audio
+        else:
+            gen_kwargs["voice"] = voice
+        for _ in model.generate(**gen_kwargs):
+            pass
+    ms = (time.perf_counter() - t0) * 1000.0
+    global _LAST_TTS_MONOTONIC
+    _LAST_TTS_MONOTONIC = time.monotonic()
+    logger.info(f"[PREWARM] ZONOS3 paged back into RAM in {ms:.0f} ms (voice={ref_audio or voice})")
+    return ms
+
+
+def synthesize_zonos_wav_sync(
+    text: str,
+    *,
+    voice: str = "rupert",
+    speed: float = 1.0,
+    temperature: float = 0.78,
+    top_p: float = 0.72,
+    repetition_penalty: float = 1.85,
+    speaker_cfg_scale: float = 1.15,
+    model_id: str = DEFAULT_ZONOS_MODEL,
+    ref_audio: str | None = None,
+) -> tuple[bytes, int, float]:
+    """Synthesize text with ZONOS3-Mini MLX into in-memory WAV bytes for preview/clip rendering."""
+    model = load_zonos_model(model_id)
+    t0 = time.perf_counter()
+    chunks: list[np.ndarray] = []
+    sr = 44100
+    with MLX_LOCK:
+        gen_kwargs: dict[str, Any] = {
+            "text": text,
+            "lang_code": "en",
+            "stream": False,
+            "temperature": float(temperature),
+            "top_p": float(top_p),
+            "top_k": 80,
+            "repetition_penalty": float(repetition_penalty),
+            "speaker_cfg_scale": float(speaker_cfg_scale),
+            "speed": float(speed),
+        }
+        if ref_audio:
+            gen_kwargs["ref_audio"] = ref_audio
+        else:
+            gen_kwargs["voice"] = voice
+        for res in model.generate(**gen_kwargs):
+            arr = np.asarray(res.audio, dtype=np.float32).reshape(-1)
+            if arr.size:
+                chunks.append(arr)
+                sr = int(getattr(res, "sample_rate", sr) or sr)
+    if not chunks:
+        raise RuntimeError("ZONOS3 produced empty audio")
+    full = np.concatenate(chunks)
+    nz = np.flatnonzero(np.abs(full) > 0.004)
+    if nz.size:
+        s0 = max(0, int(nz[0]) - int(sr * 0.03))
+        s1 = min(full.size, int(nz[-1]) + int(sr * 0.10))
+        full = full[s0:s1]
+    pcm16 = np.clip(full * 32767.0, -32768, 32767).astype(np.int16).tobytes()
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    global _LAST_TTS_MONOTONIC
+    _LAST_TTS_MONOTONIC = time.monotonic()
+    return pcm16_to_wav_bytes(pcm16, sr), sr, elapsed_ms
 
 
 class Zonos3MLXTTSService(TTSService):
@@ -571,6 +684,7 @@ class Zonos3MLXTTSService(TTSService):
         streaming_interval: float = 0.35,
         temperature: float = 0.78,
         top_p: float = 0.72,
+        repetition_penalty: float = 1.85,
         speaker_cfg_scale: float = 1.15,
         model_id: str = DEFAULT_ZONOS_MODEL,
         sample_rate: int = 44100,
@@ -585,6 +699,7 @@ class Zonos3MLXTTSService(TTSService):
         self._streaming_interval = streaming_interval
         self._temperature = temperature
         self._top_p = top_p
+        self._repetition_penalty = float(repetition_penalty)
         self._speaker_cfg_scale = speaker_cfg_scale
         self._model_id = model_id
         self.last_latency_ms: float = 0.0
@@ -624,7 +739,7 @@ class Zonos3MLXTTSService(TTSService):
                     "temperature": self._temperature,
                     "top_p": self._top_p,
                     "top_k": 80,
-                    "repetition_penalty": 2.4,
+                    "repetition_penalty": self._repetition_penalty,
                     "speaker_cfg_scale": self._speaker_cfg_scale,
                     "speed": self._speed,
                 }
@@ -705,6 +820,8 @@ class Zonos3MLXTTSService(TTSService):
                 pass
             if self._cancel_event is cancel_event:
                 self._cancel_event = None
+            global _LAST_TTS_MONOTONIC
+            _LAST_TTS_MONOTONIC = time.monotonic()
             yield TTSStoppedFrame()
 
 
@@ -999,8 +1116,9 @@ class TelephonyNoiseGateProcessor(FrameProcessor):
 
     def __init__(
         self,
-        rms_threshold: float = 0.011,
+        rms_threshold: float = 0.015,
         hang_secs: float = 0.45,
+        wet: float | None = None,
         gtcrn_path: str | None = None,
         **kwargs,
     ):
@@ -1008,7 +1126,7 @@ class TelephonyNoiseGateProcessor(FrameProcessor):
         base = Path(__file__).resolve().parent / "models"
         self._rms_threshold = rms_threshold
         self._hang_secs = hang_secs
-        self._wet = float(os.getenv("NOISE_GATE_GTCRN_WET", "0.80"))
+        self._wet = float(wet) if wet is not None else float(os.getenv("NOISE_GATE_GTCRN_WET", "0.80"))
         self._bot_speaking = False
         self._open = False
         self._hang_left = 0.0
@@ -1129,7 +1247,8 @@ class TelephonyNoiseGateProcessor(FrameProcessor):
         caller = self._caller_level()
 
         barge = self._bot_speaking and not self._open
-        abs_thr = 0.024 if barge else 0.015
+        base_thr = max(0.004, float(self._rms_threshold))
+        abs_thr = max(0.010, base_thr * 1.6) if barge else base_thr
         margin = 3.0 if barge else 2.2
         level_thr = max(abs_thr, floor * margin)
         far = caller is not None and dn_rms < 0.42 * caller and dn_rms < 0.045
