@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MLX Voice Desk — Panel en español</title>
+<style>
+:root{
+  --bg:#0b1220;--panel:#111a2e;--panel-2:#16223b;--border:#243252;
+  --text:#e5edf7;--muted:#93a4c3;--accent:#10b981;--accent-2:#059669;
+  --blue:#3b82f6;--amber:#f59e0b;--red:#ef4444;--violet:#8b5cf6;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:var(--text)}
+button{cursor:pointer;border:none;border-radius:8px;padding:8px 13px;font-weight:600;transition:.15s}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#052e16}
+.btn-secondary{background:var(--panel-2);border:1px solid var(--border);color:var(--text)}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-wa{background:#25d366;color:#052e16}
+.btn-danger{background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.35)}
+input,select,textarea{background:#0c1528;border:1px solid var(--border);border-radius:8px;padding:8px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{resize:vertical}
+
+/* Top bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(16,185,129,.18)}
+.dot.off{background:var(--red);box-shadow:0 0 0 4px rgba(239,68,68,.18)}
+.top-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.pill{background:var(--panel-2);border:1px solid var(--border);border-radius:999px;padding:4px 10px;display:inline-flex;align-items:center;gap:6px}
+.nav-tabs{display:flex;gap:6px}
+.nav-tab{background:transparent;color:var(--muted);border:1px solid transparent;padding:7px 12px}
+.nav-tab.active{background:var(--panel-2);color:var(--text);border-color:var(--border)}
+
+/* Main layout */
+.wrap{max-width:1440px;margin:0 auto;padding:14px}
+.grid{display:grid;grid-template-columns:360px 1fr;gap:14px;min-height:calc(100vh - 96px)}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+.sidebar{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 96px);overflow:hidden}
+.call-list{overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;flex:1}
+.ch-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.ch-tab{padding:6px 4px;font-size:11px;background:#0c1528;border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.ch-tab.active{background:rgba(37,211,102,.14);border-color:#25d366;color:var(--text)}
+.dept-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.dept-tab{padding:7px 6px;font-size:12px;background:#0c1528;border:1px solid var(--border);color:var(--muted)}
+.dept-tab.active{background:rgba(16,185,129,.14);border-color:var(--accent);color:var(--text)}
+.filters{display:grid;grid-template-columns:1fr 130px;gap:8px}
+.call-item{padding:11px;border:1px solid var(--border);border-radius:10px;background:#0d1629;cursor:pointer;transition:.12s}
+.call-item:hover{border-color:#3a4f7a}
+.call-item.active{border-color:var(--accent);background:#122038}
+.call-item-row{display:flex;gap:10px;align-items:flex-start}
+.call-item-body{min-width:0;flex:1}
+.call-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.call-name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.call-sum{color:var(--muted);font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.call-foot{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.call-badges{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.avatar{border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid var(--accent);background:#16223b}
+.avatar.driver{border-color:var(--blue)}
+.avatar-sm{width:34px;height:34px}
+.avatar-lg{width:48px;height:48px}
+.avatar-xs{width:20px;height:20px;border-width:1px;vertical-align:middle}
+.detail-head{display:flex;align-items:center;gap:12px;min-width:0}
+
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid transparent}
+.b-new{background:rgba(59,130,246,.16);color:#93c5fd;border-color:rgba(59,130,246,.3)}
+.b-draft_ready{background:rgba(245,158,11,.16);color:#fcd34d;border-color:rgba(245,158,11,.3)}
+.b-email_sent{background:rgba(16,185,129,.16);color:#6ee7b7;border-color:rgba(16,185,129,.3)}
+.b-following_up{background:rgba(139,92,246,.16);color:#c4b5fd;border-color:rgba(139,92,246,.3)}
+.b-resolved{background:rgba(148,163,184,.16);color:#cbd5e1;border-color:rgba(148,163,184,.3)}
+.b-customers{background:rgba(16,185,129,.12);color:#6ee7b7}
+.b-drivers{background:rgba(59,130,246,.15);color:#93c5fd}
+.b-ch-phone{background:rgba(148,163,184,.14);color:#e2e8f0;border-color:rgba(148,163,184,.28)}
+.b-ch-web_chat{background:rgba(237,137,54,.16);color:#fdba74;border-color:rgba(237,137,54,.35)}
+.b-ch-whatsapp{background:rgba(37,211,102,.15);color:#86efac;border-color:rgba(37,211,102,.35)}
+
+/* Detail pane */
+.detail{overflow-y:auto;max-height:calc(100vh - 96px);display:flex;flex-direction:column;gap:14px}
+.summary-box{background:linear-gradient(135deg,rgba(16,185,129,.12),rgba(59,130,246,.08));border:1px solid rgba(16,185,129,.32);border-radius:10px;padding:12px 14px}
+.summary-title{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6ee7b7;font-weight:700;margin-bottom:4px}
+.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.composer{background:#0c1528;border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.composer-top{display:grid;grid-template-columns:1fr auto;gap:8px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.msg-list{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto}
+.msg{padding:8px 11px;border-radius:9px;font-size:13px}
+.msg.user{background:#182744;border-left:3px solid var(--blue)}
+.msg.assistant{background:#101f2d;border-left:3px solid var(--accent)}
+.msg .who{font-size:10px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:3px;display:flex;align-items:center;gap:6px}
+.email-hist{display:flex;flex-direction:column;gap:8px}
+.email-row{background:#0c1528;border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:12px}
+
+/* Settings */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.toggle-row:last-child{border-bottom:none}
+.switch{position:relative;display:inline-block;width:44px;height:24px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:#2a3a5e;border-radius:999px;transition:.2s;cursor:pointer}
+.slider:before{content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked + .slider{background:var(--accent)}
+.switch input:checked + .slider:before{transform:translateX(20px)}
+
+/* Login overlay */
+.overlay{position:fixed;inset:0;background:rgba(7,11,20,.94);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.login-box{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:28px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:14px}
+.toast{position:fixed;bottom:18px;right:18px;background:#0f172a;border:1px solid var(--accent);color:var(--text);padding:10px 16px;border-radius:10px;z-index:200;box-shadow:0 8px 30px rgba(0,0,0,.45);display:none}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+h3{margin:0;font-size:15px}
+
+@media (max-width:960px){
+  .grid{grid-template-columns:1fr}
+  .sidebar,.detail{max-height:none}
+  .fields{grid-template-columns:1fr 1fr}
+  .two-col,.settings-grid{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .fields{grid-template-columns:1fr}
+  .composer-top{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="loginView" class="overlay hidden">
+  <form class="login-box" id="loginForm">
+    <div class="brand"><span class="dot"></span> <span id="loginTitle">MLX Voice Desk</span></div>
+    <p class="muted" style="margin:0">Panel en español para llamadas, chat web y WhatsApp.</p>
+    <div class="field">
+      <label>Contraseña de administrador</label>
+      <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Introduce tu contraseña" required>
+    </div>
+    <div id="loginError" style="color:#fca5a5;font-size:12px" class="hidden"></div>
+    <button type="submit" class="btn-primary">Entrar al panel</button>
+  </form>
+</div>
+
+<div id="appView" class="hidden">
+  <header class="topbar">
+    <div class="brand">
+      <span id="statusDot" class="dot"></span>
+      <span id="deskTitle">MLX Voice Desk</span>
+      <span class="pill" id="phonePill">📞 —</span>
+      <span class="pill" id="waPill">🟢 —</span>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-view="calls">Conversaciones y Leads</button>
+      <button class="nav-tab" data-view="settings">Conocimiento y Ajustes</button>
+    </div>
+    <div class="top-meta">
+      <span class="pill" id="activeCallsPill">0 llamadas activas</span>
+      <span class="pill" id="resendPill">Resend: —</span>
+      <button class="btn-secondary" id="refreshBtn">Actualizar</button>
+      <button class="btn-danger" id="logoutBtn">Salir</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="viewCalls" class="grid">
+      <aside class="card sidebar">
+        <div class="ch-tabs">
+          <button class="ch-tab active" data-ch="">Todos (<span id="cntChAll">0</span>)</button>
+          <button class="ch-tab" data-ch="phone">📞 Voz (<span id="cntChPhone">0</span>)</button>
+          <button class="ch-tab" data-ch="web_chat">💬 Chat (<span id="cntChChat">0</span>)</button>
+          <button class="ch-tab" data-ch="whatsapp">🟢 WhatsApp (<span id="cntChWa">0</span>)</button>
+        </div>
+        <div class="dept-tabs">
+          <button class="dept-tab active" data-dept="">Todos (<span id="cntAll">0</span>)</button>
+          <button class="dept-tab" data-dept="customers">Clientes (<span id="cntCustomers">0</span>)</button>
+          <button class="dept-tab" data-dept="drivers">Drivers (<span id="cntDrivers">0</span>)</button>
+        </div>
+        <div class="filters">
+          <input type="text" id="searchInput" placeholder="Buscar nombre, email, teléfono, postcode...">
+          <select id="statusFilter">
+            <option value="">Todos estados</option>
+            <option value="new">Nuevo</option>
+            <option value="draft_ready">Borrador listo</option>
+            <option value="email_sent">Email enviado</option>
+            <option value="following_up">En seguimiento</option>
+            <option value="resolved">Resuelto</option>
+          </select>
+        </div>
+        <div id="callList" class="call-list"></div>
+      </aside>
+
+      <div id="detailPane" class="detail">
+        <div class="card muted" style="text-align:center;padding:48px" id="emptyDetail">
+          Selecciona una conversación (llamada, chat web o WhatsApp) de la izquierda para ver su resumen en español, editar los datos o responder por Email o WhatsApp.
+        </div>
+      </div>
+    </section>
+
+    <section id="viewSettings" class="hidden">
+      <div class="settings-grid">
+        <div class="card">
+          <h3 style="margin-bottom:10px">Ajustes de Centralita y Correos</h3>
+          <div class="toggle-row">
+            <div>
+              <b>Centralita femenina (imogen)</b>
+              <div class="muted" style="font-size:12px" id="switchboardHint">Contesta una recepcionista en inglés y deriva a ventas (1) o soporte de conductores (2).</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="setSwitchboard"><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <b id="waToggleTitle">Respuestas automáticas de WhatsApp</b>
+              <div class="muted" style="font-size:12px" id="waToggleHint">El agente principal contesta y deriva automáticamente a soporte si escribe un conductor.</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="setWaAuto"><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <b>Envío automático de emails al colgar</b>
+              <div class="muted" style="font-size:12px">Si está apagado, guarda un borrador listo para aprobar con 1 clic.</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="setAutoEmail"><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <b>Aviso interno en español al terminar llamada</b>
+              <div class="muted" style="font-size:12px">Te envía el resumen y la transcripción de cada nueva llamada.</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="setNotify"><span class="slider"></span></label>
+          </div>
+          <div class="field" style="margin-top:12px">
+            <label>Correo para avisos internos</label>
+            <input type="email" id="setNotifyEmail" placeholder="hello@example.com">
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+            <button class="btn-primary" id="saveSettingsBtn">Guardar ajustes</button>
+            <span class="muted" style="font-size:12px" id="tunnelInfo"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:10px">Estado del sistema</h3>
+          <div id="sysStatusBody" class="muted" style="display:flex;flex-direction:column;gap:8px;font-size:13px"></div>
+        </div>
+      </div>
+
+      <div class="settings-grid" style="margin-top:14px">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px">
+            <div>
+              <h3 id="kbCustomersTitle">Conocimiento — Alex (Clientes)</h3>
+              <div class="muted" style="font-size:12px">Al guardar se actualiza al instante en <b>Voz, Chat web y WhatsApp</b>.</div>
+            </div>
+            <button class="btn-primary" data-save-kb="customers">Guardar</button>
+          </div>
+          <textarea id="kbCustomers" rows="18"></textarea>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px">
+            <div>
+              <h3 id="kbDriversTitle">Conocimiento — Sam (Drivers)</h3>
+              <div class="muted" style="font-size:12px">Al guardar se actualiza al instante en <b>Voz, Chat web y WhatsApp</b>.</div>
+            </div>
+            <button class="btn-primary" data-save-kb="drivers">Guardar</button>
+          </div>
+          <textarea id="kbDrivers" rows="18"></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STATUS_LABELS = {
+  new: "Nuevo",
+  draft_ready: "Borrador listo",
+  email_sent: "Email enviado",
+  following_up: "En seguimiento",
+  resolved: "Resuelto"
+};
+
+let brand = {
+  company_name: "NorthStar Logistics",
+  desk_title: "MLX Voice Desk",
+  sales_agent_name: "Alex",
+  support_agent_name: "Sam",
+  support_agent_role: "Driver Support",
+  email_from: "hello@example.com",
+  phone_number: "+442079460000",
+  whatsapp_number: "+44 7700 900123",
+  company_website: "https://example.com"
+};
+
+let state = { channel: "", dept: "", status: "", q: "", calls: [], selectedId: null, selected: null, txMode: "both" };
+
+function isDriverRec(rec){
+  const supLow = String(brand.support_agent_name || "sam").toLowerCase();
+  const p = String(rec.persona || "").toLowerCase();
+  return rec.department === "drivers" || p === "sam" || p === supLow;
+}
+function avatarUrl(rec){
+  return isDriverRec(rec) ? "/avatars/sam.svg" : "/avatars/alex.svg";
+}
+function channelMeta(mode){
+  if(mode === "web_chat") return { key: "web_chat", label: "💬 Chat web", cls: "b-ch-web_chat" };
+  if(mode === "whatsapp") return { key: "whatsapp", label: "🟢 WhatsApp", cls: "b-ch-whatsapp" };
+  return { key: "phone", label: "📞 Voz", cls: "b-ch-phone" };
+}
+function fmtMetric(rec){
+  if(rec.mode === "web_chat" || rec.mode === "whatsapp"){
+    const n = Array.isArray(rec.transcript_en) ? rec.transcript_en.length : 0;
+    return `${n} msg${n === 1 ? "" : "s"}`;
+  }
+  return `${Math.round(rec.duration_s || 0)}s`;
+}
+function hasValidPhone(rec){
+  const raw = String(rec.phone || rec.caller || "");
+  return raw.replace(/\D/g, "").length >= 7;
+}
+function esc(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function toast(msg, isErr=false){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.borderColor = isErr ? "var(--red)" : "var(--accent)";
+  el.style.display = "block";
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => el.style.display = "none", 3200);
+}
+function fmtDate(iso){
+  if(!iso) return "";
+  try { return new Date(iso).toLocaleString("es-ES", {day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}); }
+  catch { return iso; }
+}
+
+function applyBrandUI(){
+  const title = brand.desk_title || "MLX Voice Desk";
+  document.title = `${title} — Panel en español`;
+  document.getElementById("loginTitle").textContent = title;
+  document.getElementById("deskTitle").textContent = title;
+  const sales = brand.sales_agent_name || "Alex";
+  const sup = brand.support_agent_name || "Sam";
+  document.getElementById("switchboardHint").textContent =
+    `Contesta una recepcionista en inglés y deriva a ${sales} (ventas/1) o ${sup} (drivers/2).`;
+  document.getElementById("waToggleTitle").textContent =
+    `Respuestas automáticas de WhatsApp (${sales} / ${sup})`;
+  document.getElementById("waToggleHint").textContent =
+    `${sales} contesta en ${brand.whatsapp_number || ""} y pasa automáticamente a ${sup} si escribe un conductor.`;
+  document.getElementById("kbCustomersTitle").textContent = `Conocimiento — ${sales} (Clientes)`;
+  document.getElementById("kbDriversTitle").textContent = `Conocimiento — ${sup} (Drivers)`;
+  document.getElementById("setNotifyEmail").placeholder = brand.email_from || "hello@example.com";
+}
+
+async function api(url, opts={}){
+  const res = await fetch(url, {
+    headers: {"Content-Type":"application/json", ...(opts.headers||{})},
+    credentials: "same-origin",
+    ...opts
+  });
+  if(res.status === 401 && !url.includes("/login")){
+    showLogin();
+    throw new Error("No autorizado");
+  }
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.detail || `Error HTTP ${res.status}`);
+  return data;
+}
+
+function showLogin(){
+  document.getElementById("appView").classList.add("hidden");
+  document.getElementById("loginView").classList.remove("hidden");
+}
+function showApp(){
+  document.getElementById("loginView").classList.add("hidden");
+  document.getElementById("appView").classList.remove("hidden");
+}
+
+async function loadStatus(){
+  const st = await api("/api/admin/status");
+  if(st.brand && typeof st.brand === "object"){
+    brand = { ...brand, ...st.brand };
+    applyBrandUI();
+  }
+  document.getElementById("statusDot").classList.toggle("off", !st.models_loaded);
+  document.getElementById("phonePill").textContent = `📞 ${st.phone_number || brand.phone_number}`;
+  document.getElementById("waPill").textContent = st.has_whatsapp
+    ? `🟢 ${st.whatsapp_number || brand.whatsapp_number}`
+    : "🟢 WhatsApp: sin configurar";
+  document.getElementById("activeCallsPill").textContent = `${st.active_calls || 0} llamadas activas`;
+  document.getElementById("resendPill").textContent = st.has_resend ? `Resend: ${st.email_from}` : "Resend: no configurado";
+  document.getElementById("tunnelInfo").textContent = st.tunnel_url ? `URL pública: ${st.tunnel_url}` : "";
+
+  const s = st.settings || {};
+  document.getElementById("setSwitchboard").checked = s.switchboard_enabled === "1";
+  document.getElementById("setWaAuto").checked = s.whatsapp_autoreply_enabled !== "0";
+  document.getElementById("setAutoEmail").checked = s.auto_send_customer_email === "1";
+  document.getElementById("setNotify").checked = s.notify_internal_enabled === "1";
+  document.getElementById("setNotifyEmail").value = s.internal_notify_email || brand.email_from;
+
+  const chatUrl = st.chat_widget_url || brand.company_website;
+  document.getElementById("sysStatusBody").innerHTML = `
+    <div><b>📞 Voz (Twilio):</b> <code>${esc(st.phone_number || brand.phone_number)}</code> (${st.models_loaded ? "en verde" : "cargando / error"})</div>
+    <div><b>💬 Chat web:</b> <a href="${esc(chatUrl)}" target="_blank" rel="noopener" style="color:#fdba74">${esc(chatUrl)}</a> → <code>/api/chat</code> (activo)</div>
+    <div><b>🟢 WhatsApp Business:</b> <code>${esc(st.whatsapp_number || brand.whatsapp_number)}</code> (${st.has_whatsapp ? "conectado" : "falta token"} · auto-respuesta ${s.whatsapp_autoreply_enabled !== "0" ? "ON" : "OFF"})</div>
+    <div><b>✉️ Resend:</b> <code>${esc(st.email_from)}</code> (${st.has_resend ? "conectado" : "no configurado"})</div>
+    <div><b>Modelo LLM principal:</b> <code>${esc(st.ollama_model)}</code></div>
+    <div><b>Modelo LLM respaldo:</b> <code>${esc(st.fallback_ollama_model || "ninguno configurado")}</code></div>
+    <div><b>Motor de voz:</b> <code>${esc(st.tts_engine)}</code> (inglés británico)</div>
+    <div><b>Túnel activo:</b> ${st.tunnel_url ? `<a href="${esc(st.tunnel_url)}/admin" style="color:#6ee7b7">${esc(st.tunnel_url)}</a>` : "—"}</div>
+  `;
+}
+
+async function loadCalls(){
+  const params = new URLSearchParams();
+  if(state.channel) params.set("channel", state.channel);
+  if(state.dept) params.set("department", state.dept);
+  if(state.status) params.set("status", state.status);
+  if(state.q) params.set("q", state.q);
+  const data = await api(`/api/admin/calls?${params.toString()}`);
+  state.calls = data.calls || [];
+  const cc = (data.counts && data.counts.channel) || {};
+  document.getElementById("cntChAll").textContent = cc.all ?? 0;
+  document.getElementById("cntChPhone").textContent = cc.phone ?? 0;
+  document.getElementById("cntChChat").textContent = cc.web_chat ?? 0;
+  document.getElementById("cntChWa").textContent = cc.whatsapp ?? 0;
+  const dc = (data.counts && data.counts.department) || {};
+  document.getElementById("cntAll").textContent = dc.all ?? 0;
+  document.getElementById("cntCustomers").textContent = dc.customers ?? 0;
+  document.getElementById("cntDrivers").textContent = dc.drivers ?? 0;
+  renderCallList();
+  if(state.selectedId){
+    const stillExists = state.calls.some(c => c.call_id === state.selectedId);
+    if(stillExists && !state.selected) await selectCall(state.selectedId);
+  }
+}
+
+function renderCallList(){
+  const box = document.getElementById("callList");
+  if(!state.calls.length){
+    box.innerHTML = `<div class="muted" style="text-align:center;padding:28px">No hay conversaciones en esta vista todavía.</div>`;
+    return;
+  }
+  const sales = brand.sales_agent_name || "Alex";
+  const sup = brand.support_agent_name || "Sam";
+  box.innerHTML = state.calls.map(c => {
+    const isDriver = isDriverRec(c);
+    const deptBadge = isDriver
+      ? `<span class="badge b-drivers">Driver · ${esc(sup)}</span>`
+      : `<span class="badge b-customers">Cliente · ${esc(sales)}</span>`;
+    const ch = channelMeta(c.mode);
+    const chBadge = `<span class="badge ${ch.cls}">${ch.label}</span>`;
+    const stBadge = `<span class="badge b-${esc(c.status)}">${esc(STATUS_LABELS[c.status] || c.status)}</span>`;
+    const title = c.name || c.phone || c.caller || c.email || c.call_id;
+    const sum = c.summary_es || c.notes_en || "Sin resumen todavía.";
+    return `<div class="call-item ${c.call_id===state.selectedId?'active':''}" data-cid="${esc(c.call_id)}">
+      <div class="call-item-row">
+        <img class="avatar avatar-sm ${isDriver?'driver':''}" src="${avatarUrl(c)}" alt="${esc(isDriver?sup:sales)}" loading="lazy">
+        <div class="call-item-body">
+          <div class="call-head"><span class="call-name">${esc(title)}</span>${stBadge}</div>
+          <div class="call-sum">${esc(sum)}</div>
+          <div class="call-foot"><span class="call-badges">${chBadge}${deptBadge}</span><span>${fmtDate(c.created_at)} · ${fmtMetric(c)}</span></div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+  box.querySelectorAll(".call-item").forEach(el => {
+    el.addEventListener("click", () => selectCall(el.dataset.cid));
+  });
+}
+
+async function selectCall(cid){
+  state.selectedId = cid;
+  renderCallList();
+  const rec = await api(`/api/admin/calls/${encodeURIComponent(cid)}`);
+  state.selected = rec;
+  renderDetail(rec);
+}
+
+function renderTranscript(rec){
+  const en = Array.isArray(rec.transcript_en) ? rec.transcript_en : [];
+  const es = Array.isArray(rec.transcript_es) ? rec.transcript_es : [];
+  const isDriver = isDriverRec(rec);
+  const agentName = isDriver ? (brand.support_agent_name || "Sam") : (brand.sales_agent_name || "Alex");
+  const userLabel = rec.mode === "web_chat" ? "Visitante" : (rec.mode === "whatsapp" ? "WhatsApp" : "Llamante");
+  const av = avatarUrl(rec);
+  const renderTurns = (arr, emptyMsg) => arr.length
+    ? arr.map(t => `<div class="msg ${t.role==='user'?'user':'assistant'}"><div class="who">${t.role==='user' ? userLabel : `<img class="avatar avatar-xs ${isDriver?'driver':''}" src="${av}" alt="${esc(agentName)}"><span>${esc(agentName)}</span>`}</div>${esc(t.content)}</div>`).join("")
+    : `<div class="muted" style="font-size:12px">${emptyMsg}</div>`;
+
+  if(state.txMode === "en") return `<div class="msg-list">${renderTurns(en, "Sin transcripción en inglés.")}</div>`;
+  if(state.txMode === "es") return `<div class="msg-list">${renderTurns(es, "Sin traducción al español para esta conversación.")}</div>`;
+  return `<div class="two-col">
+    <div><div class="muted" style="font-size:11px;margin-bottom:6px;font-weight:700">ESPAÑOL</div><div class="msg-list">${renderTurns(es, "Sin traducción disponible.")}</div></div>
+    <div><div class="muted" style="font-size:11px;margin-bottom:6px;font-weight:700">ORIGINAL (INGLÉS)</div><div class="msg-list">${renderTurns(en, "Sin transcripción.")}</div></div>
+  </div>`;
+}
+
+function renderDetail(rec){
+  const pane = document.getElementById("detailPane");
+  const isDriver = isDriverRec(rec);
+  const sales = brand.sales_agent_name || "Alex";
+  const sup = brand.support_agent_name || "Sam";
+  const supRole = brand.support_agent_role || "Driver Support";
+  const deptLabel = isDriver ? `${supRole} · ${sup}` : `Ventas / Clientes · ${sales}`;
+  const ch = channelMeta(rec.mode);
+  const emails = rec.emails || [];
+  const canCall = hasValidPhone(rec);
+  pane.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+        <div class="detail-head">
+          <img class="avatar avatar-lg ${isDriver?'driver':''}" src="${avatarUrl(rec)}" alt="${esc(isDriver?sup:sales)}">
+          <div>
+            <h3 style="font-size:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">${esc(rec.name || rec.phone || rec.caller || rec.email || rec.call_id)} <span class="badge ${ch.cls}">${ch.label}</span></h3>
+            <div class="muted" style="font-size:12px">${esc(deptLabel)} · ${fmtDate(rec.created_at)} · ${fmtMetric(rec)} · ID: <code>${esc(rec.call_id)}</code></div>
+          </div>
+        </div>
+        <div class="row-actions">
+          <span class="badge b-${esc(rec.status)}">${esc(STATUS_LABELS[rec.status]||rec.status)}</span>
+          ${canCall ? `<button class="btn-blue" id="btnCallback">Llamar de vuelta</button>` : `<button class="btn-blue" id="btnCallback" disabled title="Sin número de teléfono válido">Llamar de vuelta</button>`}
+          <button class="btn-danger" id="btnDelete">Borrar</button>
+        </div>
+      </div>
+
+      <div class="summary-box">
+        <div class="summary-title">Resumen en español</div>
+        <div>${esc(rec.summary_es || rec.notes_en || "Sin resumen todavía.")}</div>
+      </div>
+
+      <div class="fields" style="margin-top:12px">
+        <div class="field"><label>Nombre</label><input id="fName" value="${esc(rec.name||"")}"></div>
+        <div class="field"><label>Teléfono / WhatsApp</label><input id="fPhone" value="${esc(rec.phone||rec.caller||"")}" placeholder="+447..."></div>
+        <div class="field"><label>Email</label><input id="fEmail" value="${esc(rec.email||"")}"></div>
+        <div class="field"><label>Servicio</label><input id="fService" value="${esc(rec.service||"")}"></div>
+        <div class="field"><label>Carga / Tema</label><input id="fItem" value="${esc(rec.item_summary||"")}"></div>
+        <div class="field"><label>Fecha deseada</label><input id="fDate" value="${esc(rec.date||"")}"></div>
+        <div class="field"><label>Origen (Pickup)</label><input id="fPickup" value="${esc(rec.pickup||"")}"></div>
+        <div class="field"><label>Destino (Delivery)</label><input id="fDelivery" value="${esc(rec.delivery||"")}"></div>
+        <div class="field"><label>Estado</label>
+          <select id="fStatus">
+            ${Object.entries(STATUS_LABELS).map(([k,v])=>`<option value="${k}" ${rec.status===k?'selected':''}>${v}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>Notas internas (solo para ti)</label>
+        <textarea id="fNotes" rows="2">${esc(rec.internal_notes||"")}</textarea>
+      </div>
+      <div style="margin-top:10px">
+        <button class="btn-primary" id="btnSaveLead">Guardar cambios</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:8px">Responder por Email o WhatsApp (inglés británico)</h3>
+      <div class="composer">
+        <div class="composer-top">
+          <input id="composeEs" placeholder="Escribe en español lo que quieres responder (ej: Envía los enlaces oficiales de descarga)...">
+          <button class="btn-blue" id="btnCompose">Redactar en inglés</button>
+        </div>
+        <div class="field">
+          <label>Para (Email)</label>
+          <input id="mailTo" value="${esc(rec.email||"")}" placeholder="cliente@example.com">
+        </div>
+        <div class="field">
+          <label>Asunto (en inglés, solo para Email)</label>
+          <input id="mailSubject" value="${esc(rec.draft_subject||"")}">
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label>Texto que recibirá el contacto (Inglés británico)</label>
+            <textarea id="mailBodyEn" rows="7">${esc(rec.draft_body_en||"")}</textarea>
+          </div>
+          <div class="field">
+            <label>Traducción para tu revisión (Español)</label>
+            <textarea id="mailBodyEs" rows="7" readonly style="color:#cbd5e1">${esc(rec.draft_body_es||"")}</textarea>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="btn-primary" id="btnSendMail">Enviar email ahora</button>
+          <button class="btn-wa" id="btnSendWa">Enviar por WhatsApp</button>
+          <span class="muted" style="font-size:12px">Email desde <b>${esc(brand.email_from)}</b> · WhatsApp desde <b>${esc(brand.whatsapp_number)}</b> usando el campo Teléfono.</span>
+        </div>
+      </div>
+
+      ${emails.length ? `
+        <h3 style="margin:14px 0 8px;font-size:13px">Historial de emails y WhatsApp (${emails.length})</h3>
+        <div class="email-hist">
+          ${emails.map(e => `<div class="email-row">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <b>${esc(e.subject)}</b>
+              <span class="badge ${e.direction==='whatsapp_outbound' ? 'b-ch-whatsapp' : (e.status==='sent'?'b-email_sent':'b-new')}">${esc(e.direction==='whatsapp_outbound'?'WhatsApp saliente':e.direction)} · ${esc(e.status)}</span>
+            </div>
+            <div class="muted">${esc(e.to_email)} · ${fmtDate(e.created_at)} ${e.error?`· Error: ${esc(e.error)}`:''}</div>
+          </div>`).join("")}
+        </div>
+      ` : ``}
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+        <h3>Transcripción de la conversación</h3>
+        <div class="nav-tabs">
+          <button class="nav-tab ${state.txMode==='both'?'active':''}" data-tx="both">Lado a lado</button>
+          <button class="nav-tab ${state.txMode==='es'?'active':''}" data-tx="es">Español</button>
+          <button class="nav-tab ${state.txMode==='en'?'active':''}" data-tx="en">Inglés</button>
+        </div>
+      </div>
+      ${renderTranscript(rec)}
+    </div>
+  `;
+
+  pane.querySelectorAll("[data-tx]").forEach(btn => {
+    btn.addEventListener("click", () => { state.txMode = btn.dataset.tx; renderDetail(state.selected); });
+  });
+
+  document.getElementById("btnSaveLead").addEventListener("click", async () => {
+    try {
+      const updated = await api(`/api/admin/calls/${encodeURIComponent(rec.call_id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          name: document.getElementById("fName").value.trim() || null,
+          phone: document.getElementById("fPhone").value.trim() || null,
+          email: document.getElementById("fEmail").value.trim() || null,
+          service: document.getElementById("fService").value.trim() || null,
+          item_summary: document.getElementById("fItem").value.trim() || null,
+          date: document.getElementById("fDate").value.trim() || null,
+          pickup: document.getElementById("fPickup").value.trim() || null,
+          delivery: document.getElementById("fDelivery").value.trim() || null,
+          status: document.getElementById("fStatus").value,
+          internal_notes: document.getElementById("fNotes").value
+        })
+      });
+      state.selected = { ...updated, emails: rec.emails };
+      await loadCalls();
+      renderDetail(state.selected);
+      toast("Cambios guardados.");
+    } catch(e){ toast(e.message, true); }
+  });
+
+  document.getElementById("btnCompose").addEventListener("click", async () => {
+    const instr = document.getElementById("composeEs").value.trim();
+    if(!instr) return toast("Escribe primero qué quieres responder en español.", true);
+    const btn = document.getElementById("btnCompose");
+    btn.disabled = true; btn.textContent = "Redactando...";
+    try {
+      const d = await api(`/api/admin/calls/${encodeURIComponent(rec.call_id)}/compose`, {
+        method: "POST",
+        body: JSON.stringify({ instruction_es: instr })
+      });
+      document.getElementById("mailSubject").value = d.subject || "";
+      document.getElementById("mailBodyEn").value = d.body_en || "";
+      document.getElementById("mailBodyEs").value = d.body_es || "";
+      toast("Borrador redactado en inglés británico.");
+    } catch(e){ toast(e.message, true); }
+    finally { btn.disabled = false; btn.textContent = "Redactar en inglés"; }
+  });
+
+  document.getElementById("btnSendMail").addEventListener("click", async () => {
+    const to = document.getElementById("mailTo").value.trim();
+    const subject = document.getElementById("mailSubject").value.trim();
+    const body_en = document.getElementById("mailBodyEn").value.trim();
+    if(!to || !subject || !body_en) return toast("Falta destinatario, asunto o texto.", true);
+    if(!confirm(`¿Enviar este correo real desde ${brand.email_from} a ${to}?`)) return;
+    const btn = document.getElementById("btnSendMail");
+    btn.disabled = true; btn.textContent = "Enviando...";
+    try {
+      await api(`/api/admin/calls/${encodeURIComponent(rec.call_id)}/send-email`, {
+        method: "POST",
+        body: JSON.stringify({ to_email: to, subject, body_en })
+      });
+      toast(`Correo enviado a ${to}`);
+      await loadCalls();
+      await selectCall(rec.call_id);
+    } catch(e){ toast(e.message, true); }
+    finally { btn.disabled = false; btn.textContent = "Enviar email ahora"; }
+  });
+
+  document.getElementById("btnSendWa").addEventListener("click", async () => {
+    const to_phone = document.getElementById("fPhone").value.trim();
+    const body_en = document.getElementById("mailBodyEn").value.trim();
+    if(to_phone.replace(/\D/g, "").length < 10) return toast("Introduce un número de WhatsApp válido (mín. 10 dígitos) en Teléfono.", true);
+    if(!body_en) return toast("Escribe primero el mensaje en inglés.", true);
+    if(!confirm(`¿Enviar este mensaje real de WhatsApp desde ${brand.whatsapp_number} a ${to_phone}?`)) return;
+    const btn = document.getElementById("btnSendWa");
+    btn.disabled = true; btn.textContent = "Enviando...";
+    try {
+      const r = await api(`/api/admin/calls/${encodeURIComponent(rec.call_id)}/send-whatsapp`, {
+        method: "POST",
+        body: JSON.stringify({ to_phone, body_en })
+      });
+      toast(`WhatsApp enviado a ${r.to || to_phone}`);
+      await loadCalls();
+      await selectCall(rec.call_id);
+    } catch(e){ toast(e.message, true); }
+    finally { btn.disabled = false; btn.textContent = "Enviar por WhatsApp"; }
+  });
+
+  document.getElementById("btnCallback").addEventListener("click", async () => {
+    if(!canCall) return;
+    const persona = isDriver ? "sam" : "alex";
+    const num = rec.phone || rec.caller || "";
+    if(!confirm(`¿Llamar ahora a ${num} con ${isDriver ? sup : sales}?`)) return;
+    try {
+      const r = await api(`/api/admin/calls/${encodeURIComponent(rec.call_id)}/callback`, {
+        method: "POST",
+        body: JSON.stringify({ persona })
+      });
+      toast(`Llamada iniciada (${r.call_sid})`);
+      await loadCalls();
+    } catch(e){ toast(e.message, true); }
+  });
+
+  document.getElementById("btnDelete").addEventListener("click", async () => {
+    if(!confirm("¿Eliminar esta conversación del panel?")) return;
+    try {
+      await api(`/api/admin/calls/${encodeURIComponent(rec.call_id)}`, { method: "DELETE" });
+      state.selectedId = null; state.selected = null;
+      document.getElementById("detailPane").innerHTML = `<div class="card muted" style="text-align:center;padding:48px">Conversación eliminada.</div>`;
+      await loadCalls();
+      toast("Conversación eliminada.");
+    } catch(e){ toast(e.message, true); }
+  });
+}
+
+async function loadKnowledge(){
+  const kb = await api("/api/admin/knowledge");
+  document.getElementById("kbCustomers").value = kb.customers || "";
+  document.getElementById("kbDrivers").value = kb.drivers || "";
+}
+
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const errEl = document.getElementById("loginError");
+  errEl.classList.add("hidden");
+  try {
+    await api("/api/admin/login", {
+      method: "POST",
+      body: JSON.stringify({ password: document.getElementById("loginPassword").value })
+    });
+    showApp();
+    await Promise.all([loadStatus(), loadCalls(), loadKnowledge()]);
+  } catch(err){
+    errEl.textContent = err.message;
+    errEl.classList.remove("hidden");
+  }
+});
+
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  await api("/api/admin/logout", { method: "POST" });
+  showLogin();
+});
+
+document.getElementById("refreshBtn").addEventListener("click", async () => {
+  await Promise.all([loadStatus(), loadCalls()]);
+  toast("Actualizado.");
+});
+
+document.querySelectorAll("[data-view]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-view]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    const v = btn.dataset.view;
+    document.getElementById("viewCalls").classList.toggle("hidden", v !== "calls");
+    document.getElementById("viewSettings").classList.toggle("hidden", v !== "settings");
+    if(v === "settings") { loadStatus(); loadKnowledge(); }
+  });
+});
+
+document.querySelectorAll("[data-ch]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-ch]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.channel = btn.dataset.ch;
+    loadCalls();
+  });
+});
+
+document.querySelectorAll("[data-dept]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("[data-dept]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.dept = btn.dataset.dept;
+    loadCalls();
+  });
+});
+
+document.getElementById("statusFilter").addEventListener("change", (e) => { state.status = e.target.value; loadCalls(); });
+let searchT;
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  clearTimeout(searchT);
+  searchT = setTimeout(() => { state.q = e.target.value; loadCalls(); }, 250);
+});
+
+document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+  try {
+    await api("/api/admin/settings", {
+      method: "PUT",
+      body: JSON.stringify({
+        switchboard_enabled: document.getElementById("setSwitchboard").checked,
+        whatsapp_autoreply_enabled: document.getElementById("setWaAuto").checked,
+        auto_send_customer_email: document.getElementById("setAutoEmail").checked,
+        notify_internal_enabled: document.getElementById("setNotify").checked,
+        internal_notify_email: document.getElementById("setNotifyEmail").value.trim()
+      })
+    });
+    toast("Ajustes guardados.");
+    await loadStatus();
+  } catch(e){ toast(e.message, true); }
+});
+
+document.querySelectorAll("[data-save-kb]").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    const scope = btn.dataset.saveKb;
+    const content = document.getElementById(scope === "drivers" ? "kbDrivers" : "kbCustomers").value;
+    try {
+      await api(`/api/admin/knowledge/${scope}`, { method: "PUT", body: JSON.stringify({ content }) });
+      const label = scope === "drivers" ? `${brand.support_agent_name} (Drivers)` : `${brand.sales_agent_name} (Clientes)`;
+      toast(`Conocimiento de ${label} guardado.`);
+    } catch(e){ toast(e.message, true); }
+  });
+});
+
+(async () => {
+  try {
+    const me = await api("/api/admin/me");
+    if(me.authenticated){
+      showApp();
+      await Promise.all([loadStatus(), loadCalls(), loadKnowledge()]);
+    } else {
+      showLogin();
+    }
+  } catch {
+    showLogin();
+  }
+})();
+
+setInterval(() => {
+  if(!document.getElementById("appView").classList.contains("hidden")){
+    loadStatus().catch(()=>{});
+    if(!document.getElementById("viewCalls").classList.contains("hidden")) loadCalls().catch(()=>{});
+  }
+}, 20000);
+</script>
+</body>
+</html>

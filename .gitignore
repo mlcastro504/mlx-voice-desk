@@ -1,0 +1,28 @@
+# Secrets & local config
+.env
+.env.local
+.env.*.local
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Runtime data & logs
+leads/
+audio_prompts/
+*.log
+*.log.*
+tunnel_url.txt
+tunnel_url.txt.tmp
+
+# Downloaded ONNX weights (auto-fetched by install.sh)
+models/*.onnx
+
+# Customized private knowledge bases (examples stay tracked)
+knowledge/sales.md
+knowledge/support.md
+
+# macOS
+.DS_Store
